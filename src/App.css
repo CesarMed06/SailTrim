@@ -15,8 +15,3 @@
 .scroll-dot {
   animation: scroll-bounce 2s ease-in-out infinite;
 }
-
-.scroll-indicator {
-  animation: fadeIn 1s ease-out 1.5s forwards;
-  opacity: 0;
-}
