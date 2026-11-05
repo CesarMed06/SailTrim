@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GEMINI_MODELS, GeminiError, generateContent, generateContentStream } from '../gemini-client'
+import { GEMINI_MODELS, GeminiError, describeCut, generateContent, generateContentStream } from '../gemini-client'
 
 const realFetch = globalThis.fetch
 
@@ -189,22 +189,36 @@ describe('generateContent', () => {
 })
 
 describe('generateContentStream timeouts', () => {
-  it('does not walk through every model when a stream times out', async () => {
+  it('falls back to the next model when a stream stalls before any text', async () => {
     const mock = useFetch(
-      vi.fn().mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+      vi
+        .fn()
+        .mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        .mockResolvedValueOnce(
+          sseResponse(['data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]}}]}\n\n']),
+        ),
     )
+
+    const text = await generateContentStream({ apiKey: 'k', body: {}, onText: () => {} })
+
+    expect(text).toBe('## Resumen')
+    expect(mock).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports a timeout only once every model stalls before any text', async () => {
+    const mock = useFetch(vi.fn().mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' })))
 
     await expect(generateContentStream({ apiKey: 'k', body: {}, onText: () => {} })).rejects.toMatchObject({
       code: 'timeout',
     })
-    expect(mock).toHaveBeenCalledTimes(1)
+    expect(mock).toHaveBeenCalledTimes(GEMINI_MODELS.length)
   })
 })
 
 describe('generateContentStream finish reasons', () => {
-  it('reports a plan cut by the token limit instead of presenting it as finished', async () => {
-    useFetch(
-      vi.fn().mockResolvedValue(
+  it('reports the token limit as its own reason and does not retry it', async () => {
+    const fetchMock = useFetch(
+      vi.fn().mockImplementation(() =>
         sseResponse([
           'data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]}}]}\n\n',
           'data: {"candidates":[{"content":{"parts":[{"text":" a medias"}]},"finishReason":"MAX_TOKENS"}]}\n\n',
@@ -212,16 +226,17 @@ describe('generateContentStream finish reasons', () => {
       ),
     )
 
-    await expect(generateContentStream({ apiKey: 'k', body: {}, onText: () => {} })).rejects.toMatchObject({
-      code: 'truncated',
-    })
+    await expect(
+      generateContentStream({ apiKey: 'k', body: {}, retryDelayMs: 0, onText: () => {} }),
+    ).rejects.toMatchObject({ code: 'length' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('generateContentStream interruptions', () => {
   it('reports an error sent in the middle of the stream', async () => {
     useFetch(
-      vi.fn().mockResolvedValue(
+      vi.fn().mockImplementation(() =>
         sseResponse([
           'data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]}}]}\n\n',
           'data: {"error":{"message":"model overloaded"}}\n\n',
@@ -236,7 +251,7 @@ describe('generateContentStream interruptions', () => {
 
   it('treats a stream that ends without a finish reason as cut', async () => {
     useFetch(
-      vi.fn().mockResolvedValue(
+      vi.fn().mockImplementation(() =>
         sseResponse(['data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]}}]}\n\n'], ''),
       ),
     )
@@ -244,5 +259,82 @@ describe('generateContentStream interruptions', () => {
     await expect(generateContentStream({ apiKey: 'k', body: {}, onText: () => {} })).rejects.toMatchObject({
       code: 'truncated',
     })
+  })
+
+  it('restarts the stream once when it is cut after some text', async () => {
+    const fetchMock = useFetch(
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          sseResponse([
+            'data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]}}]}\n\n',
+            'data: {"candidates":[{"content":{"parts":[{"text":" cortado"}]},"finishReason":"OTHER"}]}\n\n',
+          ]),
+        )
+        .mockResolvedValueOnce(
+          sseResponse(['data: {"candidates":[{"content":{"parts":[{"text":"## Resumen completo"}]}}]}\n\n']),
+        ),
+    )
+
+    const seen: string[] = []
+    const text = await generateContentStream({
+      apiKey: 'k',
+      body: {},
+      retryDelayMs: 0,
+      onText: (partial) => seen.push(partial),
+    })
+
+    expect(text).toBe('## Resumen completo')
+    expect(seen).toEqual(['## Resumen', '## Resumen cortado', '## Resumen completo'])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the last partial text and reports the cut when the retry is cut too', async () => {
+    const fetchMock = useFetch(
+      vi.fn().mockImplementation(() =>
+        sseResponse([
+          'data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]}}]}\n\n',
+          'data: {"candidates":[{"content":{"parts":[{"text":" a medias"}]},"finishReason":"OTHER"}]}\n\n',
+        ]),
+      ),
+    )
+
+    const seen: string[] = []
+    await expect(
+      generateContentStream({ apiKey: 'k', body: {}, retryDelayMs: 0, onText: (partial) => seen.push(partial) }),
+    ).rejects.toMatchObject({ code: 'truncated' })
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(seen.at(-1)).toBe('## Resumen a medias')
+  })
+
+  it('does not retry a stream stopped for safety', async () => {
+    const fetchMock = useFetch(
+      vi.fn().mockImplementation(() =>
+        sseResponse([
+          'data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]},"finishReason":"SAFETY"}]}\n\n',
+        ]),
+      ),
+    )
+
+    await expect(generateContentStream({ apiKey: 'k', body: {}, retryDelayMs: 0, onText: () => {} })).rejects.toMatchObject({
+      code: 'blocked',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('describeCut', () => {
+  it('explains each way a plan can stop', () => {
+    const reasons = (['length', 'blocked', 'server', 'timeout', 'truncated'] as const).map((code) =>
+      describeCut(new GeminiError(code)),
+    )
+
+    expect(new Set(reasons).size).toBe(5)
+    expect(reasons[0]).toMatch(/l[íi]mite|limit/i)
+  })
+
+  it('falls back to a generic reason for an unexpected error', () => {
+    expect(describeCut(new Error('boom'))).toBe(describeCut(new GeminiError('unknown')))
   })
 })

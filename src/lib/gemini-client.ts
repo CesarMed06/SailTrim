@@ -2,11 +2,12 @@ import i18n, { getCurrentLanguage } from '../i18n'
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 const DEFAULT_TIMEOUT_MS = 25_000
+const FIRST_CHUNK_TIMEOUT_MS = 30_000
 const RETRY_DELAY_MS = 1_500
 
 export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'] as const
 
-export type GeminiErrorCode = 'auth' | 'rateLimit' | 'timeout' | 'network' | 'empty' | 'server' | 'truncated' | 'blocked' | 'unknown'
+export type GeminiErrorCode = 'auth' | 'rateLimit' | 'length' | 'timeout' | 'network' | 'empty' | 'server' | 'truncated' | 'blocked' | 'unknown'
 
 export class GeminiError extends Error {
   readonly code: GeminiErrorCode
@@ -16,6 +17,25 @@ export class GeminiError extends Error {
     this.name = 'GeminiError'
     this.code = code
   }
+}
+
+export type CutReason = 'length' | 'safety' | 'service' | 'connection' | 'other'
+
+const CUT_REASON_BY_CODE: Partial<Record<GeminiErrorCode, CutReason>> = {
+  length: 'length',
+  blocked: 'safety',
+  server: 'service',
+  network: 'connection',
+  timeout: 'connection',
+}
+
+export function cutReason(error: unknown): CutReason {
+  if (!(error instanceof GeminiError)) return 'other'
+  return CUT_REASON_BY_CODE[error.code] ?? 'other'
+}
+
+export function describeCut(error: unknown): string {
+  return String(i18n.t(`aiErrors.cut.${cutReason(error)}`, { lng: getCurrentLanguage() }))
 }
 
 interface GeminiPayload {
@@ -104,10 +124,12 @@ async function streamModel(
   onText: (text: string) => void,
 ): Promise<string> {
   const controller = new AbortController()
-  let timer = setTimeout(() => controller.abort(), idleTimeoutMs)
+  const firstChunkTimeoutMs = Math.min(FIRST_CHUNK_TIMEOUT_MS, idleTimeoutMs)
+  let received = false
+  let timer = setTimeout(() => controller.abort(), firstChunkTimeoutMs)
   const resetTimer = () => {
     clearTimeout(timer)
-    timer = setTimeout(() => controller.abort(), idleTimeoutMs)
+    timer = setTimeout(() => controller.abort(), received ? idleTimeoutMs : firstChunkTimeoutMs)
   }
 
   try {
@@ -143,6 +165,7 @@ async function streamModel(
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
+      received = true
       resetTimer()
       buffer += decoder.decode(value, { stream: true })
       const lines = buffer.split('\n')
@@ -173,6 +196,7 @@ async function streamModel(
     if (finishReason === 'SAFETY' || finishReason === 'RECITATION' || finishReason === 'PROHIBITED_CONTENT') {
       throw new GeminiError('blocked')
     }
+    if (finishReason === 'MAX_TOKENS') throw new GeminiError('length')
     if (finishReason !== 'STOP') throw new GeminiError('truncated')
     return text
   } catch (error) {
@@ -200,32 +224,43 @@ export async function generateContentStream({
     onText(text)
   }
 
-  for (let pass = 0; pass < 2; pass += 1) {
+  const attempt = async (): Promise<string> => {
+    lastError = new GeminiError('unknown')
     for (const model of GEMINI_MODELS) {
       try {
         return await streamModel(model, apiKey, body, timeoutMs, emit)
       } catch (error) {
-        if (
-          !(error instanceof GeminiError) ||
-          error.code === 'auth' ||
-          error.code === 'network' ||
-          error.code === 'timeout' ||
-          emitted
-        )
+        if (!(error instanceof GeminiError) || error.code === 'auth' || error.code === 'network' || emitted) {
           throw error
+        }
         lastError = error
       }
-    }
-
-    const retryable = lastError.code === 'rateLimit' || lastError.code === 'server' || lastError.code === 'empty'
-    if (pass === 0 && retryable) {
-      await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
-      continue
     }
     throw lastError
   }
 
-  throw lastError
+  try {
+    return await attempt()
+  } catch (error) {
+    if (!(error instanceof GeminiError)) throw error
+
+    if (emitted) {
+      const cutRetryable =
+        error.code === 'truncated' ||
+        error.code === 'server' ||
+        error.code === 'network' ||
+        error.code === 'timeout'
+      if (!cutRetryable) throw error
+      emitted = false
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+      return attempt()
+    }
+
+    const retryable = error.code === 'rateLimit' || error.code === 'server' || error.code === 'empty'
+    if (!retryable) throw error
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+    return attempt()
+  }
 }
 
 export async function generateContent({
