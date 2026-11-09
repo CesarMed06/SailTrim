@@ -86,7 +86,7 @@ function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
 
         <div
           className="absolute top-1 bottom-1 w-6 transition-all duration-150 ease-out"
-          style={{ left: `calc(${(value / 12) * 100}% - 12px)` }}
+          style={{ left: `clamp(0px, calc(${(value / 12) * 100}% - 12px), calc(100% - 24px))` }}
         >
           <div className="w-full h-full rounded-full bg-white shadow-lg shadow-black/30 border-2 border-ocean-200 flex items-center justify-center">
             <div className="w-1.5 h-5 rounded-full bg-ocean-800/50" />
