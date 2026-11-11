@@ -92,43 +92,106 @@ export default function BoatProfilePanel() {
 
   if (!expanded && hasProfile) {
     const rigIcon = RIG_OPTIONS.find((r) => r.value === profile.rigType)?.icon ?? '⛵'
+    const rigLabel = profile.rigType === 'other'
+      ? (profile.rigTypeOther || (isEn ? 'Other' : 'Otro'))
+      : t(`boatProfilePanel.rigTypes.${profile.rigType}`)
+    const materialLabel = profile.hullMaterial === 'other'
+      ? (profile.hullMaterialOther || (isEn ? 'Other' : 'Otro'))
+      : t(`boatProfilePanel.materials.${profile.hullMaterial}`)
     const prio = PRIORITY_OPTIONS.find((p) => p.value === nav.priority)
     const zoneIcon = ZONE_OPTIONS.find((z) => z.value === nav.zone)?.icon ?? '🗺️'
+    const timeIcon = TIME_OPTIONS.find((o) => o.value === nav.timeOfDay)?.icon ?? '☀️'
+    const chip = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ocean-950/50 border border-ocean-700/30'
 
     return (
-      <section className="py-3 px-4">
+      <section className="py-8 px-4">
         <div className="max-w-3xl mx-auto">
-          <div className="bg-ocean-900/30 border border-ocean-800/30 rounded-2xl px-5 py-3 flex items-center justify-between">
-            <button onClick={() => setExpanded(true)} className="flex items-center gap-4 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity">
-              <span className="text-2xl shrink-0">{rigIcon}</span>
-              <div className="min-w-0 text-left">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-white font-bold text-sm truncate">
+          <div className="bg-ocean-900/30 border border-ocean-800/30 rounded-3xl p-6 md:p-8">
+            <div className="flex items-start justify-between gap-4 mb-5">
+              <div className="flex items-center gap-4 min-w-0">
+                <span className="text-3xl w-14 h-14 flex items-center justify-center rounded-2xl bg-ocean-950/60 border border-ocean-700/30 shrink-0">
+                  {rigIcon}
+                </span>
+                <div className="min-w-0">
+                  <span className="block text-sail-600 text-[10px] font-semibold uppercase tracking-widest">
+                    {isEn ? 'My boat' : 'Mi barco'}
+                  </span>
+                  <h3 className="text-white font-display text-2xl font-bold truncate">
                     {profile.boatName || profile.model || t('boatProfilePanel.untitled')}
-                  </span>
-                  {profile.model && profile.boatName && (
-                    <span className="text-sail-600 text-xs truncate">{profile.model}</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3 text-xs text-sail-500 mt-0.5 flex-wrap">
-                  {profile.lengthMeters && (
-                    <span>{profile.lengthMeters} m</span>
-                  )}
-                  <span className="flex items-center gap-1">
-                    {zoneIcon} {resolvedZoneLabel(nav, (k) => t(k))}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    {prio?.icon} {nav.priority === 'other' ? (nav.priorityOther || 'Otro') : t(`boatProfilePanel.priorities.${nav.priority}`)}
-                  </span>
+                  </h3>
+                  <p className="text-sail-500 text-sm truncate flex items-center gap-1.5">
+                    {profile.boatName && profile.model && (
+                      <>
+                        <span className="shrink-0">{profile.model}</span>
+                        <span className="text-sail-700 shrink-0">·</span>
+                      </>
+                    )}
+                    <span className="truncate">{rigLabel} · {materialLabel}</span>
+                  </p>
                 </div>
               </div>
-            </button>
-            <button
-              onClick={() => setExpanded(true)}
-              className="shrink-0 text-sail-600 hover:text-cyan-400 text-xs font-medium px-3 py-1.5 border border-ocean-700/40 hover:border-cyan-500/40 rounded-lg transition-all cursor-pointer"
-            >
-              {isEn ? 'Edit' : 'Editar'}
-            </button>
+              <button
+                onClick={() => setExpanded(true)}
+                className="shrink-0 text-cyan-300 hover:text-white text-xs font-semibold px-4 py-2 border border-cyan-500/40 hover:border-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-xl transition-all cursor-pointer"
+              >
+                {isEn ? 'Edit boat' : 'Editar barco'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              {profile.lengthMeters ? (
+                <span className={chip}>
+                  <span className="text-sail-600">{isEn ? 'LOA' : 'Eslora'}</span>
+                  <span className="text-white font-semibold tabular-nums">{profile.lengthMeters} m</span>
+                </span>
+              ) : null}
+              {profile.beamMeters ? (
+                <span className={chip}>
+                  <span className="text-sail-600">{isEn ? 'Beam' : 'Manga'}</span>
+                  <span className="text-white font-semibold tabular-nums">{profile.beamMeters} m</span>
+                </span>
+              ) : null}
+              {profile.draftMeters ? (
+                <span className={chip}>
+                  <span className="text-sail-600">{isEn ? 'Draft' : 'Calado'}</span>
+                  <span className="text-white font-semibold tabular-nums">{profile.draftMeters} m</span>
+                </span>
+              ) : null}
+              {profile.depthMeters ? (
+                <span className={chip}>
+                  <span className="text-sail-600">{isEn ? 'Depth' : 'Puntal'}</span>
+                  <span className="text-white font-semibold tabular-nums">{profile.depthMeters} m</span>
+                </span>
+              ) : null}
+              {profile.year ? (
+                <span className={chip}>
+                  <span className="text-sail-600">{isEn ? 'Year' : 'Año'}</span>
+                  <span className="text-white font-semibold tabular-nums">{profile.year}</span>
+                </span>
+              ) : null}
+              <span className={chip}>
+                <span>{zoneIcon}</span>
+                <span className="text-sail-300">{resolvedZoneLabel(nav, (k) => t(k))}</span>
+              </span>
+              <span className={chip}>
+                <span>{prio?.icon}</span>
+                <span className="text-sail-300">
+                  {nav.priority === 'other' ? (nav.priorityOther || (isEn ? 'Other' : 'Otro')) : t(`boatProfilePanel.priorities.${nav.priority}`)}
+                </span>
+              </span>
+              <span className={chip}>
+                <span>{timeIcon}</span>
+                <span className="text-sail-300">
+                  {nav.timeOfDay === 'other' ? (nav.timeOfDayOther || (isEn ? 'Other' : 'Otro')) : t(`boatProfilePanel.timeOfDay.${nav.timeOfDay}`)}
+                </span>
+              </span>
+              <span className={chip}>
+                <span>👥</span>
+                <span className="text-sail-300">
+                  {crew.count} {isEn ? 'crew' : crew.count === 1 ? 'tripulante' : 'tripulantes'}
+                </span>
+              </span>
+            </div>
           </div>
         </div>
       </section>
