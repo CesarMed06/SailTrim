@@ -5,7 +5,7 @@ An AI sail-trim assistant: it turns boat type, wind strength and angle, sea stat
 [Live demo](https://sail-trim.vercel.app/) · [Español](README.es.md) · [MIT license](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-135%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
@@ -40,6 +40,7 @@ It is built for people learning to trim, or for experienced sailors who want a s
 - Skipper chat with history, response tones, image attachments and a fullscreen view.
 - Live instrument data over WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) and Signal K.
 - Wind simulator, so the app can be tried without instruments on board.
+- Sample plan without a key: "Analyze trim" returns a labelled example instead of calling Gemini.
 - Boat profile: model, rig, hull, dimensions, cruising area, month and crew.
 - Spanish and English interface.
 - Installable PWA, offline for the local tools.
@@ -120,6 +121,8 @@ SailTrim talks to the Gemini API with the user's own key.
 2. In the app, open "Set up key" and paste it.
 
 The key is stored in the browser only and sent straight to Google. It can be deleted at any time from the same panel.
+
+Without a key, "Analyze trim" shows a sample plan with typical conditions, clearly labelled, so the output can be judged before signing up for anything.
 
 ## Tests
 

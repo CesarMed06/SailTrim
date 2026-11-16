@@ -106,7 +106,11 @@
     "liveSim": "simulación en vivo",
     "shipData": "datos del barco",
     "reanalyze": "↻ Re-analizar",
-    "pressToAnalyze": "Pulsa «Analizar trimado» para recibir el plan completo de tu patrón IA."
+    "pressToAnalyze": "Pulsa «Analizar trimado» para recibir el plan completo de tu patrón IA.",
+    "sampleBadge": "Plan de ejemplo",
+    "sampleNotice": "Este plan es un ejemplo con condiciones típicas: no está calculado con tu viento ni con tu barco. Con tu clave gratuita de Gemini, el patrón analiza tus datos reales.",
+    "sampleCta": "Añadir mi clave",
+    "sampleBasedOn": "Ejemplo con condiciones típicas"
   },
   "chat": {
     "step": "Paso 4",
