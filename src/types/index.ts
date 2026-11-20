@@ -2,6 +2,8 @@ export type BeaufortForce = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
 
 export type WindAngle = 0 | 15 | 30 | 45 | 60 | 75 | 90 | 105 | 120 | 135 | 150 | 165 | 180
 
+export type WindSide = 'starboard' | 'port'
+
 export type BoatType = 'monohull' | 'catamaran' | 'trimaran' | 'cruiser' | 'racer' | 'dinghy'
 
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced'
@@ -19,6 +21,7 @@ export interface TrimConditions {
   boatType: BoatType
   windForce: BeaufortForce
   windAngle: WindAngle
+  windSide: WindSide
   experience: ExperienceLevel
   seaState?: DouglasScale
   sailInventory?: string[]

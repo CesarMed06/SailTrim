@@ -4,9 +4,10 @@ import { useTrim } from '../context/trim-context'
 import CompassRose from './CompassRose'
 
 function WindSelector() {
-  const { conditions, setWindAngle } = useTrim()
+  const { conditions, setWindAngle, setWindSide } = useTrim()
   const { t } = useTranslation()
   const angle = conditions.windAngle
+  const side = conditions.windSide
 
   return (
     <section id="compass" tabIndex={-1} className="relative scroll-mt-6 py-24 px-4">
@@ -24,7 +25,7 @@ function WindSelector() {
         </div>
 
         <div className="bg-ocean-900/30 border border-ocean-800/30 rounded-3xl p-8 md:p-12">
-          <CompassRose angle={angle} onChange={setWindAngle} />
+          <CompassRose angle={angle} side={side} onChange={setWindAngle} onSideChange={setWindSide} />
 
           <div className="flex justify-center gap-3 mt-8 flex-wrap" role="group" aria-label={t('wind.title')}>
             {([0, 30, 45, 90, 135, 180] as WindAngle[]).map((preset) => (

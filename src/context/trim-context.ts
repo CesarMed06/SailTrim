@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, TrimConditions, WindAngle } from '../types'
+import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, TrimConditions, WindAngle, WindSide } from '../types'
 
 export type TrimMode = 'manual' | 'demo' | 'live'
 
@@ -12,6 +12,7 @@ export interface LiveWind {
 interface TrimContextValue {
   conditions: TrimConditions
   setWindAngle: (angle: WindAngle) => void
+  setWindSide: (side: WindSide) => void
   setBoatType: (boat: BoatType) => void
   setWindForce: (force: BeaufortForce) => void
   setExperience: (level: ExperienceLevel) => void
