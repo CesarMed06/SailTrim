@@ -58,16 +58,40 @@ function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
 
   const handlePointerUp = useCallback(() => setDragging(false), [])
 
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      onChange(Math.min(12, value + 1) as BeaufortForce)
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      onChange(Math.max(0, value - 1) as BeaufortForce)
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      onChange(0)
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      onChange(12)
+    }
+  }, [value, onChange])
+
   const info = t(`beaufort.${value}`, { returnObjects: true }) as { label: string; description: string; windSpeed: string; seaState: string }
 
   return (
     <div className="select-none touch-none">
       <div
         ref={trackRef}
-        className="relative h-14 cursor-pointer rounded-full overflow-hidden border border-ocean-700/30 bg-ocean-900/40"
+        role="slider"
+        tabIndex={0}
+        aria-label={t('conditions.windForce')}
+        aria-valuemin={0}
+        aria-valuemax={12}
+        aria-valuenow={value}
+        aria-valuetext={`${value} Beaufort · ${info.label}`}
+        className="relative h-14 cursor-pointer rounded-full overflow-hidden border border-ocean-700/30 bg-ocean-900/40 outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/50"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onKeyDown={handleKeyDown}
       >
         <div className={`absolute inset-0 bg-gradient-to-r ${FORCE_COLORS[value]} opacity-30 transition-all duration-500`} />
 
@@ -86,7 +110,7 @@ function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
 
         <div
           className="absolute top-1 bottom-1 w-6 transition-all duration-150 ease-out"
-          style={{ left: `clamp(0px, calc(${(value / 12) * 100}% - 12px), calc(100% - 24px))` }}
+          style={{ left: `clamp(6px, calc(${(value / 12) * 100}% - 12px), calc(100% - 30px))` }}
         >
           <div className="w-full h-full rounded-full bg-white shadow-lg shadow-black/30 border-2 border-ocean-200 flex items-center justify-center">
             <div className="w-1.5 h-5 rounded-full bg-ocean-800/50" />
@@ -101,13 +125,13 @@ function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
         </div>
         <p className="text-xl font-display font-semibold text-white">{info.label}</p>
         <p className="text-sail-400 text-sm max-w-xs mx-auto">{info.description}</p>
-        <div className="flex justify-center gap-4 text-xs text-sail-600 pt-1">
-          <span className="flex items-center gap-1">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" /></svg>
+        <div className="flex flex-wrap justify-center gap-4 text-xs text-sail-600 pt-1">
+          <span className="flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" /></svg>
             {info.windSpeed}
           </span>
-          <span className="flex items-center gap-1">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2"/></svg>
+          <span className="flex items-center gap-1.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /><path d="M3 15.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /></svg>
             {info.seaState}
           </span>
         </div>
