@@ -122,7 +122,7 @@ function SeaStateSelector({ value, onChange }: SeaStateSelectorProps) {
             <p className="text-xl font-display font-semibold text-white">{t(`douglas.${value}.label`)}</p>
             <p className="text-sail-400 text-sm max-w-xs mx-auto">{t(`douglas.${value}.description`)}</p>
                         <p className="flex items-center justify-center gap-1.5 text-xs text-sail-600 pt-1">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /><path d="M3 15.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /><path d="M3 15.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" /></svg>
               {t(`douglas.${value}.height`)}
             </p>
             <button
