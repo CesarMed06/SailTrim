@@ -17,6 +17,7 @@ interface TrimContextValue {
   setWindForce: (force: BeaufortForce) => void
   setExperience: (level: ExperienceLevel) => void
   setSeaState: (state?: DouglasScale) => void
+  setBoatSpeed: (speed: number | null) => void
   mode: TrimMode
   setMode: (mode: TrimMode) => void
   liveWind: LiveWind | null

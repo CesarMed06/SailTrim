@@ -29,6 +29,9 @@ function loadConditions(): TrimConditions {
       seaState: typeof stored.seaState === 'number' && stored.seaState >= 0 && stored.seaState <= 9
         ? (stored.seaState as DouglasScale)
         : undefined,
+      boatSpeedKnots: typeof stored.boatSpeedKnots === 'number' && stored.boatSpeedKnots >= 0
+        ? stored.boatSpeedKnots
+        : null,
     }
   } catch {
     return DEFAULT_CONDITIONS
@@ -71,6 +74,10 @@ export function TrimProvider({ children }: { children: ReactNode }) {
     setConditions((prev) => ({ ...prev, seaState }))
   }, [])
 
+  const setBoatSpeed = useCallback((boatSpeedKnots: number | null) => {
+    setConditions((prev) => ({ ...prev, boatSpeedKnots }))
+  }, [])
+
   return (
     <TrimContext.Provider
       value={{
@@ -81,6 +88,7 @@ export function TrimProvider({ children }: { children: ReactNode }) {
         setWindForce,
         setExperience,
         setSeaState,
+        setBoatSpeed,
         mode,
         setMode,
         liveWind,

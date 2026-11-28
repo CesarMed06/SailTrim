@@ -5,11 +5,13 @@ import { toWindAngle } from './wind-utils'
 import i18n, { getCurrentLanguage } from '../i18n'
 import { generateContentStream } from './gemini-client'
 import { buildBoatContext } from './boat-context'
+import { apparentWind, vmg } from './sailing-math'
 
 export interface EffectiveConditions {
   angle: WindAngle
   force: BeaufortForce
   speedKnots: number | null
+  boatSpeedKnots?: number | null
   boatType: BoatType
   experience: ExperienceLevel
   seaState?: DouglasScale
@@ -26,6 +28,7 @@ export function getEffectiveConditions(
       angle: toWindAngle(liveWind.direction),
       force: liveWind.force,
       speedKnots: liveWind.speedKnots,
+      boatSpeedKnots: conditions.boatSpeedKnots ?? null,
       boatType: conditions.boatType,
       experience: conditions.experience,
       seaState: conditions.seaState,
@@ -36,6 +39,7 @@ export function getEffectiveConditions(
     angle: conditions.windAngle,
     force: conditions.windForce,
     speedKnots: null,
+    boatSpeedKnots: conditions.boatSpeedKnots ?? null,
     boatType: conditions.boatType,
     experience: conditions.experience,
     seaState: conditions.seaState,
@@ -80,14 +84,24 @@ function describeConditions(c: EffectiveConditions): string {
       : c.mode === 'demo'
         ? isEn ? 'real-time simulation' : 'simulación en tiempo real'
         : isEn ? 'real boat data (NMEA/SignalK)' : 'datos reales del barco (NMEA/SignalK)'
-  return [
+  const lines: string[] = [
     isEn ? `- Boat: ${boat}` : `- Embarcación: ${boat}`,
     isEn ? `- Heading relative to wind: ${c.angle}° (${angle})` : `- Rumbo respecto al viento: ${c.angle}° (${angle})`,
     isEn ? `- Wind: ${wind} (force ${c.force} Beaufort, "${beaufort?.label || ''}")` : `- Viento: ${wind} (fuerza ${c.force} Beaufort, "${beaufort?.label || ''}")`,
+  ]
+  if (c.speedKnots !== null && c.boatSpeedKnots) {
+    const aw = apparentWind(c.speedKnots, c.angle, c.boatSpeedKnots)
+    const v = vmg(c.boatSpeedKnots, c.angle)
+    lines.push(isEn
+      ? `- Apparent wind: ${aw.speedKnots.toFixed(1)} kn at ${aw.angleDeg.toFixed(0)}° (boat ${c.boatSpeedKnots.toFixed(1)} kn, VMG ${v.toFixed(1)} kn)`
+      : `- Viento aparente: ${aw.speedKnots.toFixed(1)} nudos a ${aw.angleDeg.toFixed(0)}° (barco ${c.boatSpeedKnots.toFixed(1)} nudos, VMG ${v.toFixed(1)} nudos)`)
+  }
+  lines.push(
     isEn ? `- Sea state: ${sea}` : `- Estado del mar: ${sea}`,
     isEn ? `- Sailor level: ${exp}` : `- Nivel del navegante: ${exp}`,
     isEn ? `- Data source: ${source}` : `- Origen de los datos: ${source}`,
-  ].join('\n')
+  )
+  return lines.join('\n')
 }
 
 export function buildTrimPrompt(c: EffectiveConditions): string {
