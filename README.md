@@ -24,7 +24,7 @@ It is built for people learning to trim, or for experienced sailors who want a s
 
 ## Screenshots
 
-| Wind angle | Conditions | Chat with the skipper |
+| Wind angle | Trim plan | Chat with the skipper |
 |:---:|:---:|:---:|
 | ![](screenshots/2.png) | ![](screenshots/3.png) | ![](screenshots/4.png) |
 

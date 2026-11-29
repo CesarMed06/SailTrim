@@ -24,7 +24,7 @@ Está pensado para quien está aprendiendo o quiere contrastar su criterio a bor
 
 ## Capturas
 
-| Ángulo de viento | Condiciones | Chat con el patrón |
+| Ángulo de viento | Plan de trimado | Chat con el patrón |
 |:---:|:---:|:---:|
 | ![](screenshots/2.png) | ![](screenshots/3.png) | ![](screenshots/4.png) |
 
