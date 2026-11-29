@@ -1,96 +1,98 @@
-# SailTrim AI
+# SailTrim
 
-Asistente de trimado de velas con IA, datos de instrumentos NMEA 0183 / Signal K y modo diagnóstico.
+An AI sail-trim assistant: it turns boat type, wind strength and angle, sea state and the crew's experience into a concrete trim plan — which sail to hoist, how to set it and why — written in plain sailing language.
 
-[Demo en vivo](https://sail-trim.vercel.app/) · [Licencia MIT](LICENSE)
+[Live demo](https://sail-trim.vercel.app/) · [Español](README.es.md) · [MIT license](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-67%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-38BDF8)
 
+![SailTrim landing page](screenshots/1.png)
+
 ---
 
-## Qué es
+## What it is
 
-SailTrim traduce una situación de navegación —tipo de barco, fuerza y ángulo del viento, estado del mar y nivel del navegante— en un plan de trimado concreto: qué vela subir, cómo regularla y por qué. También incluye un chat con el patrón, un modo diagnóstico para problemas de trimado y la posibilidad de alimentarse con datos reales del barco.
+SailTrim reads a sailing situation — boat type, wind strength and angle, sea state, experience — and answers with a structured trim plan: mainsail, jib, cunningham, outhaul, traveller, backstay and reefs, each with the setting and the reason behind it. It also ships a skipper chat, a diagnostic mode for trim problems, and an optional feed of real instrument data.
 
-Está pensado para quien está aprendiendo o quiere contrastar su criterio a bordo, no para sustituir al patrón ni a los manuales del fabricante.
+It is built for people learning to trim, or for experienced sailors who want a second opinion on deck. It does not replace the skipper, the boat's manual or the conditions in front of you.
 
-## Capturas
+## Screenshots
 
-| Portada | Ángulo de viento | Plan de trimado |
+| Wind angle | Conditions | Chat with the skipper |
 |:---:|:---:|:---:|
-| ![](screenshots/1.png) | ![](screenshots/2.png) | ![](screenshots/3.png) |
+| ![](screenshots/2.png) | ![](screenshots/3.png) | ![](screenshots/4.png) |
 
-| Chat con el patrón | Simulador de viento | Perfil del barco |
-|:---:|:---:|:---:|
-| ![](screenshots/4.png) | ![](screenshots/5.png) | ![](screenshots/6.png) |
+| Wind simulator | Boat profile |
+|:---:|:---:|
+| ![](screenshots/5.png) | ![](screenshots/6.png) |
 
-## Funcionalidades
+## Features
 
-- Rosa de los vientos interactiva con ratón, táctil y teclado (flechas, Inicio/Fin).
-- Recomendaciones de trimado estructuradas: mayor, foque/genoa, cunningham, pajarín, traveller, backstay y rizos.
-- Modo diagnóstico: se describe un síntoma y la IA identifica la causa probable y la solución.
-- Chat con historial, tonos de respuesta, imágenes adjuntas y pantalla completa.
-- Lectura de datos reales mediante WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) y Signal K.
-- Simulador de viento para probar la app sin instrumentos.
-- Perfil del barco: modelo, aparejo, casco, dimensiones, zona, mes y tripulación.
-- Interfaz en español e inglés.
-- PWA instalable con funcionamiento offline para las herramientas locales.
-- La clave de Gemini y las conversaciones permanecen en el navegador.
+- Interactive wind rose driven by mouse, touch and keyboard (arrow keys, Home/End).
+- Structured trim plan: mainsail, jib/genoa, cunningham, outhaul, traveller, backstay and reefs.
+- Diagnostic mode: describe a symptom and the model names the likely cause and the fix.
+- Skipper chat with history, response tones, image attachments and a fullscreen view.
+- Live instrument data over WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) and Signal K.
+- Wind simulator, so the app can be tried without instruments on board.
+- Boat profile: model, rig, hull, dimensions, cruising area, month and crew.
+- Spanish and English interface.
+- Installable PWA, offline for the local tools.
+- The Gemini key and the conversations never leave the browser.
 
-## Arquitectura
+## Architecture
 
-La aplicación es un frontend estático. No hay servidor propio ni base de datos.
+The app is a static frontend. There is no server of its own and no database.
 
 ```
-Navegador
-├── TrimContext            fuente de datos: manual / demo / en vivo
-├── useBoatProfile         perfil del barco (localStorage)
-├── useChatHistory         conversaciones (localStorage)
-├── useNmeaConnection      WebSocket → parser NMEA 0183 y Signal K
-├── useWindSimulation      generador de viento sintético
-└── lib/gemini + lib/chat  construcción de prompts y llamada a Gemini
+Browser
+├── TrimContext            data source: manual / demo / live
+├── useBoatProfile         boat profile (localStorage)
+├── useChatHistory         conversations (localStorage)
+├── useNmeaConnection      WebSocket → NMEA 0183 and Signal K parser
+├── useWindSimulation      synthetic wind generator
+└── lib/gemini + lib/chat  prompt building and the Gemini call
         │
         └── generativelanguage.googleapis.com
 ```
 
-### Flujo de datos
+### Data flow
 
-1. El usuario elige condiciones manuales o conecta una fuente (simulador o instrumentos).
-2. `getEffectiveConditions` normaliza la situación a un modelo común.
-3. Se construye el prompt con las condiciones y el perfil del barco.
-4. Se llama a Gemini con una cascada de modelos: si un modelo no está disponible o se alcanza el límite de peticiones, se prueba el siguiente.
-5. La respuesta se procesa (markdown, sugerencias, glosario) y se muestra.
+1. The user either picks manual conditions or connects a source (simulator or instruments).
+2. `getEffectiveConditions` normalises the situation into one shared model.
+3. The prompt is built from those conditions plus the boat profile.
+4. Gemini is called through a model cascade: if a model is unavailable or rate-limited, the next one is tried.
+5. The reply is parsed (markdown, suggestions, glossary) and rendered.
 
-### Decisiones técnicas
+### Technical decisions
 
-- **Cero backend (BYOK).** Cada usuario aporta su propia clave de Gemini, así el proyecto no necesita financiar consultas ni mantener un servidor. La contrapartida es que la clave vive en el navegador y es responsabilidad del usuario.
-- **Cascada de modelos.** Ante `404` (modelo no disponible) o `429` (límite de peticiones) se reintenta con el siguiente modelo en lugar de fallar al primer intento.
-- **Parseo en el cliente.** NMEA y Signal K se interpretan en el navegador; el navegador solo puede recibir datos por WebSocket, no acceder directamente a un puerto serie.
-- **localStorage.** Suficiente para ajustes y conversaciones de un portfolio; un producto real usaría IndexedDB.
+- **No backend (BYOK).** Every user brings their own Gemini key, so the project never pays for queries and never runs a server. The trade-off is that the key lives in the browser and is the user's responsibility.
+- **Model cascade.** On `404` (model unavailable) or `429` (rate limit) the next model in the list is tried instead of failing on the first attempt.
+- **Parsing in the client.** NMEA and Signal K are decoded in the browser; a browser can only receive them over WebSocket, it cannot open a serial port.
+- **localStorage.** Enough for settings and conversations in a portfolio project; a real product would use IndexedDB.
 
 ## Stack
 
-| Capa | Tecnología |
+| Layer | Technology |
 | --- | --- |
 | UI | React 19 + TypeScript |
 | Build | Vite 8 |
-| Estilos | Tailwind CSS 3 |
-| IA | Gemini, llamada directa desde el cliente |
+| Styling | Tailwind CSS 3 |
+| AI | Gemini, called directly from the client |
 | i18n | i18next + react-i18next |
 | SEO | react-helmet-async, sitemap, robots.txt, JSON-LD |
 | PWA | vite-plugin-pwa |
 | Tests | Vitest + Testing Library + jsdom |
 | Lint | oxlint |
 
-## Empezar en local
+## Run it locally
 
-Requisitos: Node.js 20.19+ o 22.12+ (requisito de Vite 8) y npm.
+Requirements: Node.js 20.19+ or 22.12+ (a Vite 8 requirement) and npm.
 
 ```bash
 git clone https://github.com/CesarMed06/SailTrim.git
@@ -99,25 +101,25 @@ npm install
 npm run dev
 ```
 
-Scripts disponibles:
+Available scripts:
 
 ```bash
-npm run dev         # servidor de desarrollo
-npm run build       # typecheck + build de producción
-npm run preview     # sirve el build
-npm test            # ejecuta la suite de tests
-npm run typecheck   # solo comprobación de tipos
+npm run dev         # development server
+npm run build       # typecheck + production build
+npm run preview     # serves the build
+npm test            # test suite
+npm run typecheck   # type checking only
 npm run lint        # oxlint
 ```
 
-## Clave de Gemini
+## The Gemini key
 
-SailTrim usa la API de Gemini con la clave del propio usuario.
+SailTrim talks to the Gemini API with the user's own key.
 
-1. Entra en [Google AI Studio](https://aistudio.google.com/apikey) y crea una clave.
-2. En la app, abre «Configurar clave» y pégala.
+1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and create a key.
+2. In the app, open "Set up key" and paste it.
 
-La clave se guarda solo en el navegador y se envía directamente a Google. Puedes borrarla en cualquier momento desde el mismo panel.
+The key is stored in the browser only and sent straight to Google. It can be deleted at any time from the same panel.
 
 ## Tests
 
@@ -125,37 +127,37 @@ La clave se guarda solo en el navegador y se envía directamente a Google. Puede
 npm test
 ```
 
-La suite cubre el parser NMEA y Signal K (unidades, checksum, estado A/V, radianes), utilidades de chat, manejo de imágenes, hooks de persistencia y estado de conexión, y componentes de UI como la rosa de los vientos, el perfil del barco y el chat.
+The suite covers the NMEA and Signal K parser (units, checksum, A/V status, radians), chat utilities, image handling, persistence and connection-state hooks, and UI components such as the wind rose, the boat profile, the condition pickers and the chat.
 
-## Despliegue
+## Deployment
 
-Cualquier hosting estático sirve. En Vercel:
+Any static host works. On Vercel:
 
-1. Importa el repositorio.
+1. Import the repository.
 2. Build command: `npm run build`. Output: `dist`.
-3. No se necesitan variables de entorno.
+3. No environment variables are needed.
 
-## Estructura
+## Project structure
 
 ```
 src/
-├── components/       UI y tests de componentes
-├── context/          estado global de trimado
-├── hooks/            perfiles, historial de chat, conexión y simulación
-├── lib/              parsers, prompts, imágenes y utilidades
+├── components/       UI and component tests
+├── context/          global trim state
+├── hooks/            boat profile, chat history, connection and simulation
+├── lib/              parsers, prompts, images and utilities
 ├── i18n/             es.json / en.json
-├── data/             glosario náutico
-└── types/            tipos compartidos
+├── data/             nautical glossary
+└── types/            shared types
 ```
 
-## Limitaciones conocidas
+## Known limitations
 
-- La IA necesita conexión a internet.
-- Por seguridad del navegador, solo se puede conectar a los instrumentos por WebSocket (normalmente con un servidor Signal K); no hay acceso directo al puerto serie.
-- En una página HTTPS, `ws://` queda bloqueado: hay que usar `wss://` o ejecutar la app en local.
-- La clave de Gemini se guarda en `localStorage` y queda bajo responsabilidad del usuario.
-- Es una herramienta educativa: no sustituye el criterio del patrón, los manuales del barco ni las condiciones reales.
+- The AI needs an internet connection.
+- For browser security reasons instruments can only be reached over WebSocket (usually through a Signal K server); there is no direct serial port access.
+- On an HTTPS page `ws://` is blocked: use `wss://`, or run the app locally.
+- The Gemini key is kept in `localStorage` and is the user's responsibility.
+- It is a learning tool: it does not replace the skipper's judgement, the boat's manual or the real conditions.
 
-## Licencia
+## License
 
-MIT. Ver [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
