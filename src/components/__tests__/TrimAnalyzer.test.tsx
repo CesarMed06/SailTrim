@@ -59,6 +59,19 @@ describe('TrimAnalyzer', () => {
     expect(onOpenApiKey).toHaveBeenCalledTimes(1)
   })
 
+  it('shows the key settings table when the reply carries a structured plan', async () => {
+    keyState.value = 'user-key'
+    analyzeStream.fn.mockResolvedValue(
+      '## Resumen\n\nViento estable.\n\n<!--TRIM_PLAN_JSON-->\n{"summary":"Estable","mainsail":[{"item":"Cunningham","setting":"Flojo","reason":"Poca bolsa"}],"headsail":[],"rigging":[],"crew":[],"safety":["Chaleco puesto"]}',
+    )
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+
+    expect(await screen.findByText('Ajustes clave')).toBeInTheDocument()
+    expect(screen.getByText('Cunningham')).toBeInTheDocument()
+    expect(screen.getByText('Chaleco puesto')).toBeInTheDocument()
+  })
+
   it('clears the sample plan when a real analysis starts with a key', () => {
     const { view } = renderAnalyzer()
     fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))

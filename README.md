@@ -5,7 +5,7 @@ An AI sail-trim assistant: it turns boat type, wind strength and angle, sea stat
 [Live demo](https://sail-trim.vercel.app/) · [Español](README.es.md) · [MIT license](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-164%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-171%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
@@ -36,6 +36,7 @@ It is built for people learning to trim, or for experienced sailors who want a s
 
 - Interactive wind rose driven by mouse, touch and keyboard (arrow keys, Home/End).
 - Structured trim plan: mainsail, jib/genoa, cunningham, outhaul, traveller, backstay and reefs.
+- Key settings as a structured JSON plan, shown in a compact table and copied with the plan.
 - Diagnostic mode: describe a symptom and the model names the likely cause and the fix.
 - Skipper chat with history, response tones, image attachments and a fullscreen view.
 - Live instrument data over WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) and Signal K.
@@ -68,7 +69,7 @@ Browser
 2. `getEffectiveConditions` normalises the situation into one shared model.
 3. The prompt is built from those conditions plus the boat profile.
 4. Gemini is called through a model cascade: if a model is unavailable or rate-limited, the next one is tried.
-5. The reply is parsed (markdown, suggestions, glossary) and rendered.
+5. The reply is parsed (markdown, the JSON key-settings block, suggestions, glossary) and rendered.
 
 ### Technical decisions
 

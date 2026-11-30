@@ -5,7 +5,7 @@ Asistente IA de trimado de velas: convierte el tipo de barco, la fuerza y el án
 [Demo en vivo](https://sail-trim.vercel.app/) · [English](README.md) · [Licencia MIT](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-164%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-171%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
@@ -36,6 +36,7 @@ Está pensado para quien está aprendiendo o quiere contrastar su criterio a bor
 
 - Rosa de los vientos interactiva con ratón, táctil y teclado (flechas, Inicio/Fin).
 - Recomendaciones de trimado estructuradas: mayor, foque/genoa, cunningham, pajarín, traveller, backstay y rizos.
+- Ajustes clave en un plan JSON estructurado, en una tabla compacta y copiados junto al plan.
 - Modo diagnóstico: se describe un síntoma y la IA identifica la causa probable y la solución.
 - Chat con historial, tonos de respuesta, imágenes adjuntas y pantalla completa.
 - Lectura de datos reales mediante WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) y Signal K.
@@ -68,7 +69,7 @@ Navegador
 2. `getEffectiveConditions` normaliza la situación a un modelo común.
 3. Se construye el prompt con las condiciones y el perfil del barco.
 4. Se llama a Gemini con una cascada de modelos: si un modelo no está disponible o se alcanza el límite de peticiones, se prueba el siguiente.
-5. La respuesta se procesa (markdown, sugerencias, glosario) y se muestra.
+5. La respuesta se procesa (markdown, el bloque JSON de ajustes, sugerencias, glosario) y se muestra.
 
 ### Decisiones técnicas
 

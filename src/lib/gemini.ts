@@ -151,7 +151,12 @@ What each crew member should do, weight position, trapeze if applicable.
 ## ⚠️ Safety
 Specific safety notes for these conditions.
 
-Use dash lists and bold for important items.`
+Use dash lists and bold for important items.
+
+After the last section add exactly this line and, below it, one compact JSON object with the key settings, with no code fences and no text after it:
+<!--TRIM_PLAN_JSON-->
+{"summary":"one sentence","mainsail":[{"item":"cunningham","setting":"...","reason":"..."}],"headsail":[{"item":"...","setting":"...","reason":"..."}],"rigging":[{"item":"...","setting":"...","reason":"..."}],"crew":[{"item":"...","setting":"...","reason":"..."}],"safety":["..."]}
+Give 2 to 5 entries per list. Keep every value short, in English, and make the JSON valid.`
   }
 
   return `Eres un instructor de vela oceánica con 30 años de experiencia en regatas y cruceros. Hablas con terminología marinera real en español: ceñida, través, descuartelar, aleta, empopada, mayor, foque, genoa, escota, traveller, cunningham, pajarín, rizos, backstay, obenques, carro de escota, enrollador. Conoces cada tipo de embarcación (monocasco, catamarán, trimarán, crucero, regata, vela ligera) y cómo se comporta en cada fuerza de viento.
@@ -182,7 +187,12 @@ Qué debe hacer cada tripulante, posición del peso, trapecio si aplica.
 ## ⚠️ Seguridad
 Notas de seguridad específicas para estas condiciones.
 
-Usa listas con guiones y negrita para lo importante.`
+Usa listas con guiones y negrita para lo importante.
+
+Después de la última sección añade exactamente esta línea y, debajo, un objeto JSON compacto con los ajustes clave, sin bloques de código y sin texto después:
+<!--TRIM_PLAN_JSON-->
+{"summary":"una frase","mainsail":[{"item":"cunningham","setting":"...","reason":"..."}],"headsail":[{"item":"...","setting":"...","reason":"..."}],"rigging":[{"item":"...","setting":"...","reason":"..."}],"crew":[{"item":"...","setting":"...","reason":"..."}],"safety":["..."]}
+Pon de 2 a 5 elementos por lista. Usa valores cortos, en español, y que el JSON sea válido.`
 }
 
 export function analyzeTrimStream(
