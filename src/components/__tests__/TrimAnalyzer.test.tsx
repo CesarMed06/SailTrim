@@ -3,6 +3,18 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { TrimProvider } from '../../context/TrimContext'
 import TrimAnalyzer from '../TrimAnalyzer'
 
+const keyState = vi.hoisted(() => ({ value: null as string | null }))
+const analyzeStream = vi.hoisted(() => ({ fn: vi.fn() }))
+
+vi.mock('../../lib/gemini', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/gemini')>()
+  return {
+    ...actual,
+    getApiKey: () => keyState.value,
+    analyzeTrimStream: analyzeStream.fn,
+  }
+})
+
 function renderAnalyzer() {
   const onOpenApiKey = vi.fn()
   const view = render(
@@ -15,6 +27,9 @@ function renderAnalyzer() {
 
 beforeEach(() => {
   localStorage.clear()
+  keyState.value = null
+  analyzeStream.fn.mockReset()
+  analyzeStream.fn.mockImplementation(() => new Promise<string>(() => {}))
 })
 
 describe('TrimAnalyzer', () => {
@@ -42,5 +57,18 @@ describe('TrimAnalyzer', () => {
     fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Añadir mi clave' }))
     expect(onOpenApiKey).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears the sample plan when a real analysis starts with a key', () => {
+    const { view } = renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    expect(screen.getByText('Plan de ejemplo')).toBeInTheDocument()
+
+    keyState.value = 'user-key'
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+
+    expect(analyzeStream.fn).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Plan de ejemplo')).not.toBeInTheDocument()
+    expect(view.container.textContent).not.toContain('Cazar el pajarín')
   })
 })

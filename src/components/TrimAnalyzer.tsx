@@ -37,6 +37,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const loadingRef = useRef(false)
   const autoRef = useRef(auto)
   const statusRef = useRef(status)
+  const sampleRef = useRef(sample)
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { t, i18n } = useTranslation()
@@ -48,6 +49,10 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   useEffect(() => {
     statusRef.current = status
   }, [status])
+
+  useEffect(() => {
+    sampleRef.current = sample
+  }, [sample])
 
   useEffect(() => {
     return () => {
@@ -99,11 +104,12 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
 
     setSample(false)
     loadingRef.current = true
-    const keepResult = statusRef.current === 'success'
+    const keepResult = statusRef.current === 'success' && !sampleRef.current
     if (keepResult) {
       setRefreshing(true)
     } else {
       setStatus('loading')
+      setResult('')
     }
     setError('')
     setWarning('')
