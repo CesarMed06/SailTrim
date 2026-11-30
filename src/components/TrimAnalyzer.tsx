@@ -4,6 +4,7 @@ import { useTrim } from '../context/trim-context'
 import { analyzeTrimStream, getApiKey, getEffectiveConditions } from '../lib/gemini'
 import { describeCut } from '../lib/gemini-client'
 import { MarkdownText } from './MarkdownText'
+import { getSamplePlan } from '../data/samplePlan'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -31,13 +32,14 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const [resultKey, setResultKey] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const [streaming, setStreaming] = useState(false)
+  const [sample, setSample] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const loadingRef = useRef(false)
   const autoRef = useRef(auto)
   const statusRef = useRef(status)
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   useEffect(() => {
     autoRef.current = auto
@@ -82,14 +84,20 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
 
   const runAnalysis = useCallback(async () => {
     if (loadingRef.current) return
-    const apiKey = getApiKey()
-    if (!apiKey) {
-      onOpenApiKey()
-      return
-    }
     const current = effectiveRef.current
     if (current.mode !== 'manual' && !liveWindRef.current) return
+    const apiKey = getApiKey()
+    if (!apiKey) {
+      setError('')
+      setWarning('')
+      setResult(getSamplePlan(i18n.language))
+      setResultKey((k) => k + 1)
+      setSample(true)
+      setStatus('success')
+      return
+    }
 
+    setSample(false)
     loadingRef.current = true
     const keepResult = statusRef.current === 'success'
     if (keepResult) {
@@ -136,7 +144,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
       setRefreshing(false)
       setStreaming(false)
     }
-  }, [onOpenApiKey])
+  }, [i18n])
 
   useEffect(() => {
     if (!auto || mode === 'manual') return
@@ -293,6 +301,21 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
             </button>
           </div>
 
+          {sample && (
+            <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-4 sm:flex-row sm:items-center">
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-amber-300">{t('trimAnalyzer.sampleBadge')}</p>
+                <p className="mt-1 text-xs leading-relaxed text-sail-500">{t('trimAnalyzer.sampleNotice')}</p>
+              </div>
+              <button
+                onClick={onOpenApiKey}
+                className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-400/20 px-4 py-2 text-sm font-semibold text-amber-200 transition-all hover:bg-amber-400/30 active:scale-[0.98]"
+              >
+                {t('trimAnalyzer.sampleCta')}
+              </button>
+            </div>
+          )}
+
           <div key={resultKey} className="animate-fade-in">
             <MarkdownText text={result} variant="panel" />
           </div>
@@ -307,8 +330,15 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
           {!streaming && (
           <div className="mt-7 pt-4 border-t border-ocean-800/20 flex items-center justify-between text-xs">
             <span className="text-sail-700">
-              {t('trimAnalyzer.basedOn')} ·{' '}
-              {mode === 'manual' ? t('trimAnalyzer.manualMode') : mode === 'demo' ? t('trimAnalyzer.liveSim') : t('trimAnalyzer.shipData')}
+              {sample
+                ? t('trimAnalyzer.sampleBasedOn')
+                : t('trimAnalyzer.basedOn') +
+                  ' · ' +
+                  (mode === 'manual'
+                    ? t('trimAnalyzer.manualMode')
+                    : mode === 'demo'
+                      ? t('trimAnalyzer.liveSim')
+                      : t('trimAnalyzer.shipData'))}
             </span>
             <button
               onClick={runAnalysis}

@@ -40,6 +40,7 @@ Está pensado para quien está aprendiendo o quiere contrastar su criterio a bor
 - Chat con historial, tonos de respuesta, imágenes adjuntas y pantalla completa.
 - Lectura de datos reales mediante WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) y Signal K.
 - Simulador de viento para probar la app sin instrumentos.
+- Plan de ejemplo sin clave: «Analizar trimado» devuelve un ejemplo etiquetado en lugar de llamar a Gemini.
 - Perfil del barco: modelo, aparejo, casco, dimensiones, zona, mes y tripulación.
 - Interfaz en español e inglés.
 - PWA instalable con funcionamiento offline para las herramientas locales.
@@ -120,6 +121,8 @@ SailTrim usa la API de Gemini con la clave del propio usuario.
 2. En la app, abre «Configurar clave» y pégala.
 
 La clave se guarda solo en el navegador y se envía directamente a Google. Puedes borrarla en cualquier momento desde el mismo panel.
+
+Sin clave, «Analizar trimado» muestra un plan de ejemplo con condiciones típicas, claramente etiquetado, para poder juzgar el resultado antes de darse de alta en nada.
 
 ## Tests
 

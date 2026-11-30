@@ -106,7 +106,11 @@
     "liveSim": "live simulation",
     "shipData": "boat data",
     "reanalyze": "↻ Re-analyze",
-    "pressToAnalyze": "Press «Analyze trim» to get the full plan from your AI skipper."
+    "pressToAnalyze": "Press «Analyze trim» to get the full plan from your AI skipper.",
+    "sampleBadge": "Sample plan",
+    "sampleNotice": "This plan is an example based on typical conditions: it is not calculated from your wind or your boat. With your free Gemini key, the skipper analyzes your real data.",
+    "sampleCta": "Add my key",
+    "sampleBasedOn": "Example with typical conditions"
   },
   "chat": {
     "step": "Step 4",
