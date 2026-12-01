@@ -315,7 +315,7 @@ export default function ChatSidebar({
                           e.stopPropagation()
                           handleRenameStart(chat.id, chat.title)
                         }}
-                        className="p-1 text-sail-500 hover:text-sail-300 transition-colors"
+                        className="p-1 text-sail-500 hover:text-cyan-400 transition-colors"
                         aria-label={t('sidebar.rename')}
                         title={t('sidebar.rename')}
                       >
