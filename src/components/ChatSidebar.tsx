@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Conversation } from '../hooks/useChatHistory'
 import type { ChatTone } from '../lib/chat'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 interface ChatSidebarProps {
   isOpen: boolean
@@ -36,7 +37,7 @@ export default function ChatSidebar({
   const [editTitle, setEditTitle] = useState('')
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const editRef = useRef<HTMLInputElement>(null)
-  const sidebarRef = useRef<HTMLDivElement>(null)
+  const sidebarRef = useFocusTrap<HTMLDivElement>(isOpen)
 
   useEffect(() => {
     if (editingId && editRef.current) {
@@ -55,6 +56,15 @@ export default function ChatSidebar({
       document.addEventListener('mousedown', handleClickOutside)
     }
     return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [isOpen, onClose, sidebarRef])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
   }, [isOpen, onClose])
 
   const handleNewChat = useCallback(() => {
@@ -133,11 +143,16 @@ export default function ChatSidebar({
   return (
     <>
       {isOpen && (
-        <div className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden" onClick={onClose} />
+        <div aria-hidden="true" className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden" onClick={onClose} />
       )}
 
       <div
         ref={sidebarRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('sidebar.title')}
+        aria-hidden={!isOpen}
+        inert={!isOpen}
         className={`fixed top-0 left-0 z-30 h-full w-[300px] bg-ocean-950/95 backdrop-blur-xl border-r border-ocean-800/30 flex flex-col transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -238,6 +253,7 @@ export default function ChatSidebar({
                           setConfirmDelete(null)
                         }}
                         className="p-1 text-green-400 hover:text-green-300 transition-colors"
+                        aria-label={t('sidebar.confirmDelete')}
                         title={t('sidebar.confirmDelete')}
                       >
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -250,6 +266,7 @@ export default function ChatSidebar({
                           setConfirmDelete(null)
                         }}
                         className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                        aria-label={t('sidebar.cancelDelete')}
                         title={t('sidebar.cancelDelete')}
                       >
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -266,6 +283,7 @@ export default function ChatSidebar({
                           handleExport(chat.id)
                         }}
                         className="p-1 text-sail-500 hover:text-cyan-400 transition-colors"
+                        aria-label={copiedId === chat.id ? t('sidebar.copied') : t('sidebar.export')}
                         title={copiedId === chat.id ? t('sidebar.copied') : t('sidebar.export')}
                       >
                         {copiedId === chat.id ? (
@@ -285,6 +303,7 @@ export default function ChatSidebar({
                           onPin(chat.id)
                         }}
                         className={`p-1 transition-colors ${chat.pinned ? 'text-amber-400' : 'text-sail-500 hover:text-amber-400'}`}
+                        aria-label={chat.pinned ? t('sidebar.unpin') : t('sidebar.pin')}
                         title={chat.pinned ? t('sidebar.unpin') : t('sidebar.pin')}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill={chat.pinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -297,6 +316,7 @@ export default function ChatSidebar({
                           handleRenameStart(chat.id, chat.title)
                         }}
                         className="p-1 text-sail-500 hover:text-sail-300 transition-colors"
+                        aria-label={t('sidebar.rename')}
                         title={t('sidebar.rename')}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -310,6 +330,7 @@ export default function ChatSidebar({
                           setConfirmDelete(chat.id)
                         }}
                         className="p-1 text-sail-500 hover:text-red-400 transition-colors"
+                        aria-label={t('sidebar.delete')}
                         title={t('sidebar.delete')}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

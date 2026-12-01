@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[]
@@ -16,6 +17,7 @@ export default function PWAInstallPrompt() {
   const [dismissed, setDismissed] = useState(false)
   const [isIOS, setIsIOS] = useState(false)
   const [showIOSHelp, setShowIOSHelp] = useState(false)
+  const dialogRef = useFocusTrap<HTMLDivElement>(showIOSHelp)
 
   useEffect(() => {
     if (window.matchMedia('(display-mode: standalone)').matches) return
@@ -37,6 +39,15 @@ export default function PWAInstallPrompt() {
       clearTimeout(timer)
     }
   }, [])
+
+  useEffect(() => {
+    if (!showIOSHelp) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowIOSHelp(false)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [showIOSHelp])
 
   const handleInstall = async () => {
     if (!installEvent) return
@@ -90,6 +101,7 @@ export default function PWAInstallPrompt() {
 
       {showIOSHelp && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={t('pwa.iosHelpTitle')}

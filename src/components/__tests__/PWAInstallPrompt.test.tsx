@@ -50,6 +50,19 @@ describe('PWAInstallPrompt', () => {
     expect(screen.getByText(/Añadir a pantalla de inicio/i)).toBeInTheDocument()
   })
 
+  it('traps focus in the steps dialog and closes it with Escape', () => {
+    stubEnv({ userAgent: IPHONE_UA, standalone: false })
+    render(<PWAInstallPrompt />)
+    waitForPrompt()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver los pasos' }))
+    const dialog = screen.getByRole('dialog', { name: 'Instalar SailTrim en iOS' })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('stays hidden on desktop until the browser offers an install', () => {
     stubEnv({ userAgent: DESKTOP_UA, standalone: false })
     render(<PWAInstallPrompt />)
