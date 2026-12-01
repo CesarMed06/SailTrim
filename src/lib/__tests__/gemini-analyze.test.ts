@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { analyzeTrimStream } from '../gemini'
+import i18n from '../../i18n'
 
 const realFetch = globalThis.fetch
 
@@ -7,9 +8,7 @@ function sseResponse(chunks: string[], finish = 'STOP'): Response {
   const encoder = new TextEncoder()
   const events =
     finish && !chunks.some((chunk) => chunk.includes('finishReason'))
-      ? [...chunks, `data: {"candidates":[{"finishReason":"${finish}"}]}
-
-`]
+      ? [...chunks, `data: {"candidates":[{"finishReason":"${finish}"}]}\n\n`]
       : chunks
   const body = new ReadableStream({
     start(controller) {
@@ -18,6 +17,10 @@ function sseResponse(chunks: string[], finish = 'STOP'): Response {
     },
   })
   return { ok: true, status: 200, body } as unknown as Response
+}
+
+function sseText(text: string): Response {
+  return sseResponse([`data: {"candidates":[{"content":{"parts":[{"text":${JSON.stringify(text)}}]}}]}\n\n`])
 }
 
 afterEach(() => {
@@ -34,6 +37,17 @@ const conditions = {
   seaState: 3,
   mode: 'manual',
 } as const
+
+const SPANISH_REPLY =
+  '## Resumen\n\nEl barco navega con el viento de la amura a fuerza nueve y la mar está enorme. ' +
+  'La prioridad es reducir la vela mayor para que la tripulación pueda trabajar con seguridad, ' +
+  'y para que el foque no flamee cuando el viento entra por la proa. Cazar la escota del foque ' +
+  'y revisar la jarcia antes de cada racha.'
+
+const ENGLISH_REPLY =
+  '## Summary\n\nThe boat sails with the wind off the bow at force nine and the sea is huge. ' +
+  'The priority is to reduce the mainsail so the crew can work with safety, and so the jib does ' +
+  'not flail when the wind comes over the bow. Trim the jib sheet and check the rigging before each puff.'
 
 describe('analyzeTrimStream', () => {
   it('delivers the plan while it is written instead of waiting for the whole answer', async () => {
@@ -67,5 +81,25 @@ describe('analyzeTrimStream', () => {
 
     expect(prompt).toContain('45°')
     expect(prompt).toMatch(/trim/i)
+  })
+
+  it('asks again when the reply comes back in the wrong language', async () => {
+    await i18n.changeLanguage('en')
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(sseText(SPANISH_REPLY))
+      .mockResolvedValueOnce(sseText(ENGLISH_REPLY))
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    const text = await analyzeTrimStream(conditions, 'k', () => {})
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(text).toBe(ENGLISH_REPLY)
+
+    const retryInit = fetchMock.mock.calls[1]?.[1] as RequestInit | undefined
+    const retryBody = JSON.parse(String(retryInit?.body)) as { contents: { parts: { text: string }[] }[] }
+    expect(retryBody.contents[0]?.parts[0]?.text).toContain('only in English')
+
+    await i18n.changeLanguage('es')
   })
 })

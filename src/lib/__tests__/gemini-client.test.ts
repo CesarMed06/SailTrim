@@ -75,6 +75,27 @@ describe('generateContentStream', () => {
     expect(seen).toEqual(['Veleta'])
   })
 
+  it('stops the request when the caller aborts it', async () => {
+    const controller = new AbortController()
+    useFetch(
+      vi.fn().mockImplementation((_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => {
+            const error = new Error('aborted')
+            error.name = 'AbortError'
+            reject(error)
+          })
+        }),
+      ),
+    )
+
+    const pending = generateContentStream({ apiKey: 'k', body: {}, signal: controller.signal, onText: () => {} })
+    controller.abort()
+
+    await expect(pending).rejects.toMatchObject({ code: 'timeout' })
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+  })
+
   it('falls back to the next model when the stream fails before any text', async () => {
     useFetch(
       vi.fn()

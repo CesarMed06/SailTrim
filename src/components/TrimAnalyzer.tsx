@@ -34,11 +34,15 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const [refreshing, setRefreshing] = useState(false)
   const [streaming, setStreaming] = useState(false)
   const [sample, setSample] = useState(false)
+  const [clearedForLanguage, setClearedForLanguage] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const loadingRef = useRef(false)
   const autoRef = useRef(auto)
   const statusRef = useRef(status)
   const sampleRef = useRef(sample)
+  const resultRef = useRef(result)
+  const runGen = useRef(0)
+  const abortRef = useRef<AbortController | null>(null)
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { t, i18n } = useTranslation()
@@ -56,6 +60,10 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   useEffect(() => {
     sampleRef.current = sample
   }, [sample])
+
+  useEffect(() => {
+    resultRef.current = result
+  }, [result])
 
   useEffect(() => {
     return () => {
@@ -90,7 +98,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     return () => clearInterval(id)
   }, [status, streaming])
 
-  const runAnalysis = useCallback(async () => {
+  const runAnalysis = useCallback(async (keepCurrent = false) => {
     if (loadingRef.current) return
     const current = effectiveRef.current
     if (current.mode !== 'manual' && !liveWindRef.current) return
@@ -106,8 +114,9 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     }
 
     setSample(false)
+    setClearedForLanguage(false)
     loadingRef.current = true
-    const keepResult = statusRef.current === 'success' && !sampleRef.current
+    const keepResult = keepCurrent && statusRef.current === 'success' && !sampleRef.current
     if (keepResult) {
       setRefreshing(true)
     } else {
@@ -119,25 +128,33 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     setStreaming(true)
     setResultKey((k) => k + 1)
     streamBuffer.current = ''
+    const gen = ++runGen.current
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
     const stopStream = () => {
       if (streamTimer.current) clearTimeout(streamTimer.current)
       streamTimer.current = null
     }
     try {
       const text = await analyzeTrimStream(current, apiKey, (partial) => {
+        if (gen !== runGen.current) return
         streamBuffer.current = partial
         if (streamTimer.current) return
         streamTimer.current = setTimeout(() => {
           streamTimer.current = null
+          if (gen !== runGen.current) return
           setResult(streamBuffer.current)
           setStatus('success')
         }, 120)
-      })
+      }, controller.signal)
       stopStream()
+      if (gen !== runGen.current) return
       setResult(text)
       setStatus('success')
     } catch (err) {
       stopStream()
+      if (gen !== runGen.current) return
       const partial = streamBuffer.current
       if (partial) {
         setResult(partial)
@@ -149,18 +166,44 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
         setStatus('error')
       }
     } finally {
-      loadingRef.current = false
-      setRefreshing(false)
-      setStreaming(false)
+      if (gen === runGen.current) {
+        abortRef.current = null
+        loadingRef.current = false
+        setRefreshing(false)
+        setStreaming(false)
+      }
     }
   }, [i18n])
 
   useEffect(() => {
     if (!auto || mode === 'manual') return
-    runAnalysis()
-    const id = setInterval(runAnalysis, intervalSec * 1000)
+    runAnalysis(true)
+    const id = setInterval(() => runAnalysis(true), intervalSec * 1000)
     return () => clearInterval(id)
   }, [auto, mode, runAnalysis, intervalSec])
+
+  useEffect(() => {
+    const hadPlan = resultRef.current !== ''
+    const wasLoading = loadingRef.current
+    runGen.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
+    if (streamTimer.current) {
+      clearTimeout(streamTimer.current)
+      streamTimer.current = null
+    }
+    streamBuffer.current = ''
+    loadingRef.current = false
+    setStreaming(false)
+    setRefreshing(false)
+    resultRef.current = ''
+    setResult('')
+    setError('')
+    setWarning('')
+    setSample(false)
+    setClearedForLanguage((prev) => prev || hadPlan || wasLoading)
+    setStatus('idle')
+  }, [i18n.language])
 
   const copyResult = useCallback(async () => {
     const split = splitTrimPlan(result)
@@ -179,7 +222,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     <div className="mt-10">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
         <button
-          onClick={runAnalysis}
+          onClick={() => runAnalysis()}
           disabled={!hasData || status === 'loading'}
           className="flex-1 relative px-8 py-4 bg-gradient-to-r from-cyan-500 to-wind-500 hover:from-cyan-400 hover:to-wind-400 text-white font-bold text-lg rounded-2xl transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 active:scale-[0.98] overflow-hidden"
         >
@@ -235,16 +278,26 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
         </p>
       )}
 
-      {status === 'loading' && !result && (
-        <div role="status" aria-live="polite" className="mt-6 bg-ocean-950/60 border border-ocean-800/30 rounded-2xl py-14 flex flex-col items-center justify-center animate-fade-in">
-          <div className="relative w-16 h-16">
-            <div className="absolute inset-0 rounded-full border-4 border-ocean-800 border-t-cyan-400 animate-spin" />
-            <div className="absolute inset-0 flex items-center justify-center text-2xl">⛵</div>
+      {clearedForLanguage && !result && (
+        <div role="status" className="mt-6 flex items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/5 px-5 py-4 animate-fade-in">
+          <span className="shrink-0 text-lg leading-none">ℹ️</span>
+          <div>
+            <p className="text-sm font-semibold text-cyan-300">{t('trimAnalyzer.languageClearedTitle')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-sail-500">{t('trimAnalyzer.languageCleared')}</p>
           </div>
-          <p className="mt-5 text-cyan-300 font-semibold animate-pulse">{t('trimAnalyzer.consulting')}</p>
-          <p className="text-sail-600 text-sm mt-1">{t('trimAnalyzer.analyzingDetail')}</p>
+        </div>
+      )}
+
+      {status === 'loading' && !result && (
+        <div role="status" aria-live="polite" className="mt-6 bg-ocean-950/60 border border-ocean-800/30 rounded-3xl px-6 py-16 md:py-24 flex flex-col items-center justify-center animate-fade-in">
+          <div className="relative w-24 h-24 md:w-28 md:h-28">
+            <div className="absolute inset-0 rounded-full border-4 border-ocean-800 border-t-cyan-400 animate-spin" />
+            <div className="absolute inset-0 flex items-center justify-center text-4xl md:text-5xl">⛵</div>
+          </div>
+          <p className="mt-7 text-cyan-300 font-semibold text-xl md:text-2xl animate-pulse">{t('trimAnalyzer.consulting')}</p>
+          <p className="text-sail-500 text-sm md:text-base mt-2">{t('trimAnalyzer.analyzingDetail')}</p>
           {elapsed > 0 && (
-            <p aria-hidden="true" className="text-sail-600 text-xs mt-3">{t('trimAnalyzer.waiting', { seconds: elapsed })}</p>
+            <p aria-hidden="true" className="text-sail-600 text-sm mt-4">{t('trimAnalyzer.waiting', { seconds: elapsed })}</p>
           )}
         </div>
       )}
@@ -263,7 +316,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
             </p>
           </div>
           <button
-            onClick={runAnalysis}
+            onClick={() => runAnalysis()}
             className="shrink-0 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 text-sm font-semibold rounded-xl transition-all"
           >
             {t('trimAnalyzer.retry')}
@@ -397,7 +450,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
                       : t('trimAnalyzer.shipData'))}
             </span>
             <button
-              onClick={runAnalysis}
+              onClick={() => runAnalysis()}
               className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors"
             >
               {t('trimAnalyzer.reanalyze')}
@@ -407,7 +460,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
         </div>
       )}
 
-      {status === 'idle' && (
+      {status === 'idle' && !clearedForLanguage && (
         <div className="mt-6 text-center py-8 text-sail-700 text-sm">
           <span className="inline-flex items-center gap-2">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
