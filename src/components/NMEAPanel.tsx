@@ -397,7 +397,7 @@ function NMEAPanel() {
               <p className="font-medium text-sm">
                 {t('nmea.noData')}
               </p>
-              <p className="text-xs mt-1 text-sail-800">
+              <p className="text-xs mt-1 text-sail-600">
                 {t('nmea.noDataSub')}
               </p>
             </div>
@@ -433,7 +433,7 @@ function NMEAPanel() {
                               : 'text-sail-600'
                         }`}
                       >
-                        <span className="text-sail-800 shrink-0 select-none w-[65px] text-right">
+                        <span className="text-sail-600 shrink-0 select-none w-[65px] text-right">
                           {new Date(line.timestamp).toLocaleTimeString()}
                         </span>
                         <span
