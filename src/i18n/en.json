@@ -523,14 +523,14 @@
         "baltic": "Light, puffy winds and little swell.",
         "north_sea": "Cold, gusts and current: reef before you think you need to.",
         "indian_ocean": "Powerful trades and long sea: demanding sailing.",
-        "other": "Name the area below."
+        "other": "Tell me the area below."
       },
       "timeOfDay": {
         "morning": "Breeze still light: soft trim and sails with shape.",
         "midday": "The thermal at its peak: the strongest wind of the day.",
         "afternoon": "Breeze settled in and the sea picked up.",
         "night": "Poor visibility: keep changes simple and safe.",
-        "other": "Tell me the moment below."
+        "other": "Tell me the time of day below."
       }
     }
   },

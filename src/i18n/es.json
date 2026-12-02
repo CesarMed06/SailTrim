@@ -512,7 +512,7 @@
         "racing": "Regata: cada ajuste cuenta, mandan la VMG y la altura.",
         "safety": "Margen antes que rendimiento: rizos pronto y poca escora.",
         "passage": "Travesía larga: equilibrio y poco esfuerzo para la tripulación.",
-        "other": "Cuéntanos abajo qué priorizas."
+        "other": "Cuéntame abajo qué priorizas."
       },
       "zones": {
         "mediterranean": "Brisas térmicas, mar corto y mucho verano flojo.",
@@ -523,14 +523,14 @@
         "baltic": "Vientos flojos con rachas y poco oleaje.",
         "north_sea": "Frío, rachas y corriente: conviene rizar antes.",
         "indian_ocean": "Alisios potentes y mar larga: navegación exigente.",
-        "other": "Indícanos la zona abajo."
+        "other": "Dime la zona abajo."
       },
       "timeOfDay": {
         "morning": "Brisa todavía floja: trim suave y velas con forma.",
         "midday": "La térmica en su punto: el viento más fuerte del día.",
         "afternoon": "Brisa establecida y mar levantado por la tarde.",
         "night": "Poca visibilidad: cambios simples y seguros.",
-        "other": "Indícanos el momento abajo."
+        "other": "Dime el momento del día abajo."
       }
     }
   },
