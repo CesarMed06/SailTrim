@@ -63,19 +63,40 @@ const LABELS = [
 function CompassRose({ angle, side, onChange, onSideChange }: CompassRoseProps) {
   const [dragging, setDragging] = useState(false)
   const svgRef = useRef<SVGSVGElement>(null)
+  const sideRef = useRef<WindSide>(side)
+
+  useEffect(() => {
+    sideRef.current = side
+  }, [side])
 
   const applyPointer = useCallback((clientX: number, clientY: number) => {
     if (!svgRef.current) return
     const rect = svgRef.current.getBoundingClientRect()
     const cx = rect.left + rect.width / 2
     const cy = rect.top + rect.height / 2
+    const dx = clientX - cx
     const rad = Math.atan2(clientX - cx, -(clientY - cy))
     const raw = ((rad * 180) / Math.PI + 360) % 360
-    const nextSide: WindSide = raw > 180 ? 'port' : 'starboard'
-    const folded = raw > 180 ? 360 - raw : raw
+    // Hysteresis on the side: near the centre line a few pixels of jitter must
+    // not flip the tack, otherwise the arrow jumps around when dragged.
+    const SIDE_THRESHOLD = 16
+    let nextSide: WindSide
+    if (Math.abs(dx) < SIDE_THRESHOLD) {
+      nextSide = sideRef.current
+    } else {
+      nextSide = dx > 0 ? 'starboard' : 'port'
+    }
+    // Angle measured on the chosen side, so switching tacks never jumps to 180.
+    const folded =
+      nextSide === 'starboard'
+        ? Math.max(0, Math.min(180, raw))
+        : Math.max(0, Math.min(180, 360 - raw))
     onChange((Math.round(folded / 15) * 15) as WindAngle)
-    if (nextSide !== side) onSideChange(nextSide)
-  }, [onChange, onSideChange, side])
+    if (nextSide !== sideRef.current) {
+      sideRef.current = nextSide
+      onSideChange(nextSide)
+    }
+  }, [onChange, onSideChange])
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     setDragging(true)
