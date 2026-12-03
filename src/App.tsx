@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import './App.css'
 import { TrimProvider } from './context/TrimContext'
+import { LogbookProvider } from './context/LogbookContext'
 import { useTrim } from './context/trim-context'
 import { useWindSimulation } from './hooks/useWindSimulation'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
@@ -10,6 +11,7 @@ import HowItWorks from './components/HowItWorks'
 import WindSelector from './components/WindSelector'
 import ConditionsPanel from './components/ConditionsPanel'
 import Dashboard from './components/Dashboard'
+import Logbook from './components/Logbook'
 import SimulationPanel from './components/SimulationPanel'
 import BoatProfilePanel from './components/BoatProfilePanel'
 import ChatSection from './components/ChatSection'
@@ -71,6 +73,7 @@ function AppInner() {
         <WindSelector />
         <ConditionsPanel />
         <Dashboard simulationRunning={isRunning} onToggleSimulation={toggle} />
+        <Logbook />
         <BoatProfilePanel />
         <ChatSection />
         <SimulationPanel isRunning={isRunning} wind={wind} onToggle={toggle} />
@@ -85,9 +88,11 @@ function AppInner() {
 
 function App() {
   return (
-    <TrimProvider>
-      <AppInner />
-    </TrimProvider>
+    <LogbookProvider>
+      <TrimProvider>
+        <AppInner />
+      </TrimProvider>
+    </LogbookProvider>
   )
 }
 

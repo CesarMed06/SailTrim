@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTrim } from '../context/trim-context'
+import { useLogbook } from '../context/logbook-context'
 import { analyzeTrimStream, getApiKey, getEffectiveConditions } from '../lib/gemini'
 import { describeCut } from '../lib/gemini-client'
 import { MarkdownText } from './MarkdownText'
 import { getSamplePlan } from '../data/sample-plan'
 import { splitTrimPlan } from '../lib/trim-plan'
+import { summarize } from '../lib/logbook'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -35,7 +37,9 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const [streaming, setStreaming] = useState(false)
   const [sample, setSample] = useState(false)
   const [clearedForLanguage, setClearedForLanguage] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [elapsed, setElapsed] = useState(0)
+  const { addEntry } = useLogbook()
   const loadingRef = useRef(false)
   const autoRef = useRef(auto)
   const statusRef = useRef(status)
@@ -64,6 +68,10 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   useEffect(() => {
     resultRef.current = result
   }, [result])
+
+  useEffect(() => {
+    setSaved(false)
+  }, [resultKey])
 
   useEffect(() => {
     return () => {
@@ -204,6 +212,21 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     setClearedForLanguage((prev) => prev || hadPlan || wasLoading)
     setStatus('idle')
   }, [i18n.language])
+
+  const saveToLogbook = useCallback(() => {
+    const split = splitTrimPlan(result)
+    addEntry({
+      boatType: effective.boatType,
+      windForce: effective.force,
+      windAngle: effective.angle,
+      seaState: effective.seaState,
+      experience: effective.experience,
+      mode: effective.mode,
+      summary: summarize(split.markdown, split.plan?.summary ?? ''),
+      plan: result,
+    })
+    setSaved(true)
+  }, [addEntry, effective, result])
 
   const copyResult = useCallback(async () => {
     const split = splitTrimPlan(result)
@@ -349,22 +372,33 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
                 </span>
               )}
             </div>
-            <button
-              onClick={copyResult}
-              className="flex items-center gap-1.5 text-sail-600 hover:text-sail-300 text-xs font-medium transition-colors"
-            >
-              {copied ? (
-                <span className="text-green-400">{t('trimAnalyzer.copied')}</span>
-              ) : (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
-                  {t('trimAnalyzer.copy')}
-                </>
+            <div className="flex items-center gap-4">
+              {!sample && !streaming && (
+                <button
+                  onClick={saveToLogbook}
+                  disabled={saved}
+                  className="flex items-center gap-1.5 text-xs font-medium transition-colors disabled:cursor-default text-sail-600 hover:text-cyan-300 disabled:text-green-400"
+                >
+                  {saved ? t('trimAnalyzer.savedPlan') : t('trimAnalyzer.savePlan')}
+                </button>
               )}
-            </button>
+              <button
+                onClick={copyResult}
+                className="flex items-center gap-1.5 text-sail-600 hover:text-sail-300 text-xs font-medium transition-colors"
+              >
+                {copied ? (
+                  <span className="text-green-400">{t('trimAnalyzer.copied')}</span>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    {t('trimAnalyzer.copy')}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {sample && (
