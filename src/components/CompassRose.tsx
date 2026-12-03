@@ -1,16 +1,23 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { WindAngle } from '../types'
+import type { WindAngle, WindSide } from '../types'
 
 interface CompassRoseProps {
   angle: WindAngle
+  side: WindSide
   onChange: (angle: WindAngle) => void
+  onSideChange: (side: WindSide) => void
 }
 
 const CENTER = 150
 const OUTER_R = 124
 const INNER_R = 92
 const BOAT_R = 28
+
+const SIDE_COLORS: Record<WindSide, string> = {
+  starboard: '#34d399',
+  port: '#f87171',
+}
 
 function polarToCartesian(angleDeg: number, r: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180
@@ -53,30 +60,32 @@ const LABELS = [
   { angle: 270, text: '90°' },
 ]
 
-function CompassRose({ angle, onChange }: CompassRoseProps) {
+function CompassRose({ angle, side, onChange, onSideChange }: CompassRoseProps) {
   const [dragging, setDragging] = useState(false)
   const svgRef = useRef<SVGSVGElement>(null)
 
-  const getAngleFromPoint = useCallback((clientX: number, clientY: number) => {
-    if (!svgRef.current) return angle
+  const applyPointer = useCallback((clientX: number, clientY: number) => {
+    if (!svgRef.current) return
     const rect = svgRef.current.getBoundingClientRect()
     const cx = rect.left + rect.width / 2
     const cy = rect.top + rect.height / 2
     const rad = Math.atan2(clientX - cx, -(clientY - cy))
-    let deg = ((rad * 180) / Math.PI + 360) % 360
-    if (deg > 180) deg = 360 - deg
-    return (Math.round(deg / 15) * 15) as WindAngle
-  }, [angle])
+    const raw = ((rad * 180) / Math.PI + 360) % 360
+    const nextSide: WindSide = raw > 180 ? 'port' : 'starboard'
+    const folded = raw > 180 ? 360 - raw : raw
+    onChange((Math.round(folded / 15) * 15) as WindAngle)
+    if (nextSide !== side) onSideChange(nextSide)
+  }, [onChange, onSideChange, side])
 
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     setDragging(true)
-    onChange(getAngleFromPoint(e.clientX, e.clientY))
-  }, [getAngleFromPoint, onChange])
+    applyPointer(e.clientX, e.clientY)
+  }, [applyPointer])
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
     if (!dragging) return
-    onChange(getAngleFromPoint(e.clientX, e.clientY))
-  }, [dragging, getAngleFromPoint, onChange])
+    applyPointer(e.clientX, e.clientY)
+  }, [dragging, applyPointer])
 
   const handlePointerUp = useCallback(() => {
     setDragging(false)
@@ -104,29 +113,8 @@ function CompassRose({ angle, onChange }: CompassRoseProps) {
   const windAngleData = t(`windAngles.${angle}`, { returnObjects: true }) as { short: string; full: string } | string
   const windAngleFull = typeof windAngleData === 'string' ? `${angle}°` : windAngleData.full
 
-  const WindArrow = ({ side }: { side: 'starboard' | 'port' }) => {
-    const arrowAngle = side === 'starboard' ? angle : 360 - angle
-    return (
-      <g transform={`rotate(${arrowAngle}, ${CENTER}, ${CENTER})`} className="transition-transform duration-300 ease-out">
-        <polygon
-          points={`${CENTER},${CENTER - OUTER_R + 4} ${CENTER - 10},${CENTER - OUTER_R + 30} ${CENTER},${CENTER - OUTER_R + 22} ${CENTER + 10},${CENTER - OUTER_R + 30}`}
-          fill="rgba(255,255,255,0.85)"
-          stroke="rgba(255,255,255,0.3)"
-          strokeWidth="1"
-          filter="url(#glow)"
-        />
-        <line
-          x1={CENTER}
-          y1={CENTER - OUTER_R + 30}
-          x2={CENTER}
-          y2={CENTER + BOAT_R + 4}
-          stroke="rgba(255,255,255,0.2)"
-          strokeWidth="0.5"
-          strokeDasharray="4 4"
-        />
-      </g>
-    )
-  }
+  const arrowAngle = side === 'starboard' ? angle : 360 - angle
+  const arrowColor = SIDE_COLORS[side]
 
   return (
     <div className="relative select-none touch-none">
@@ -139,7 +127,7 @@ function CompassRose({ angle, onChange }: CompassRoseProps) {
         aria-valuenow={angle}
         aria-valuemin={0}
         aria-valuemax={180}
-        aria-valuetext={windAngleFull}
+        aria-valuetext={`${windAngleFull} · ${t(`compass.sides.${side}`)}`}
         tabIndex={0}
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
@@ -224,16 +212,38 @@ function CompassRose({ angle, onChange }: CompassRoseProps) {
           )
         })}
 
-        <WindArrow side="starboard" />
-        {angle !== 0 && angle !== 180 && <WindArrow side="port" />}
+        <g
+          data-wind-arrow={side}
+          transform={`rotate(${arrowAngle}, ${CENTER}, ${CENTER})`}
+          className="transition-transform duration-300 ease-out"
+        >
+          <polygon
+            points={`${CENTER},${CENTER - OUTER_R + 4} ${CENTER - 10},${CENTER - OUTER_R + 30} ${CENTER},${CENTER - OUTER_R + 22} ${CENTER + 10},${CENTER - OUTER_R + 30}`}
+            fill={arrowColor}
+            stroke={arrowColor}
+            strokeOpacity="0.5"
+            strokeWidth="1"
+            filter="url(#glow)"
+          />
+          <line
+            x1={CENTER}
+            y1={CENTER - OUTER_R + 30}
+            x2={CENTER}
+            y2={CENTER + BOAT_R + 4}
+            stroke={arrowColor}
+            strokeOpacity="0.25"
+            strokeWidth="0.75"
+            strokeDasharray="4 4"
+          />
+        </g>
 
         <circle cx={CENTER} cy={CENTER} r={BOAT_R} fill="rgba(15,23,42,0.95)" stroke="rgba(100,116,139,0.25)" strokeWidth="1" />
 
         <g transform={`translate(${CENTER}, ${CENTER})`}>
           <polygon
-            points="0,-20 -10,10 0,6 10,10"
-            fill="rgba(255,255,255,0.9)"
-            stroke="rgba(255,255,255,0.4)"
+            points="0,-18 6,-3 4,9 -4,9 -6,-3"
+            fill="rgba(255,255,255,0.85)"
+            stroke="rgba(255,255,255,0.35)"
             strokeWidth="0.8"
           />
         </g>
@@ -249,6 +259,28 @@ function CompassRose({ angle, onChange }: CompassRoseProps) {
         <p className="text-sail-700 text-xs">
           {t('compass.dragHint')}
         </p>
+        <div className="flex justify-center gap-2 pt-2" role="group" aria-label={t('compass.sideLabel')}>
+          {(['starboard', 'port'] as WindSide[]).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={side === option}
+              onClick={() => onSideChange(option)}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors duration-300 ${
+                side === option
+                  ? 'border-white/25 bg-white/5 text-white'
+                  : 'border-ocean-700/40 text-sail-600 hover:text-sail-300 hover:border-ocean-600/50'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: SIDE_COLORS[option] }}
+              />
+              {t(`compass.sides.${option}`)}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )

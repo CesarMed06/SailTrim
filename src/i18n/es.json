@@ -35,7 +35,12 @@
   },
   "compass": {
     "ariaLabel": "Ángulo de viento",
-    "dragHint": "Arrastra o haz clic en la rosa para ajustar el ángulo de viento. Usa las flechas del teclado para ajustes finos."
+    "dragHint": "Arrastra o haz clic en la rosa para ajustar el ángulo de viento. Usa las flechas del teclado para ajustes finos.",
+    "sideLabel": "Banda del viento",
+    "sides": {
+      "starboard": "Estribor",
+      "port": "Babor"
+    }
   },
   "conditions": {
     "step": "Paso 2",

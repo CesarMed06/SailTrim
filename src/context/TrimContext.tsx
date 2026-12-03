@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, TrimConditions, WindAngle } from '../types'
+import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, TrimConditions, WindAngle, WindSide } from '../types'
 import { TrimContext, type LiveWind, type TrimMode } from './trim-context'
 
 const CONDITIONS_KEY = 'sailtrim-conditions'
@@ -8,6 +8,7 @@ const DEFAULT_CONDITIONS: TrimConditions = {
   boatType: 'monohull',
   windForce: 3,
   windAngle: 45,
+  windSide: 'starboard',
   experience: 'intermediate',
   seaState: undefined,
 }
@@ -20,6 +21,7 @@ function loadConditions(): TrimConditions {
     return {
       boatType: stored.boatType ?? DEFAULT_CONDITIONS.boatType,
       windAngle: stored.windAngle ?? DEFAULT_CONDITIONS.windAngle,
+      windSide: stored.windSide === 'port' ? 'port' : DEFAULT_CONDITIONS.windSide,
       experience: stored.experience ?? DEFAULT_CONDITIONS.experience,
       windForce: typeof stored.windForce === 'number' && stored.windForce >= 0 && stored.windForce <= 12
         ? (stored.windForce as BeaufortForce)
@@ -49,6 +51,10 @@ export function TrimProvider({ children }: { children: ReactNode }) {
     setConditions((prev) => ({ ...prev, windAngle }))
   }, [])
 
+  const setWindSide = useCallback((windSide: WindSide) => {
+    setConditions((prev) => ({ ...prev, windSide }))
+  }, [])
+
   const setBoatType = useCallback((boatType: BoatType) => {
     setConditions((prev) => ({ ...prev, boatType }))
   }, [])
@@ -70,6 +76,7 @@ export function TrimProvider({ children }: { children: ReactNode }) {
       value={{
         conditions,
         setWindAngle,
+        setWindSide,
         setBoatType,
         setWindForce,
         setExperience,
