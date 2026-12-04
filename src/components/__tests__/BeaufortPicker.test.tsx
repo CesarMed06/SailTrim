@@ -25,6 +25,15 @@ describe('BeaufortPicker', () => {
     expect(onChange).toHaveBeenCalledWith(2)
   })
 
+  it('deepens the track colour as the force rises', () => {
+    const { container, rerender } = render(<BeaufortPicker value={0} onChange={() => {}} />)
+    const fill = () => container.querySelector('[data-force-fill]') as HTMLElement
+    const calm = fill().style.background
+
+    rerender(<BeaufortPicker value={12} onChange={() => {}} />)
+    expect(fill().style.background).not.toBe(calm)
+  })
+
   it('keeps the force between 0 and 12', () => {
     const onChange = vi.fn()
     render(<BeaufortPicker value={12} onChange={onChange} />)

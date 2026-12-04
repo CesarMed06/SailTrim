@@ -1,6 +1,7 @@
 import { useRef, useCallback, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BeaufortForce } from '../types'
+import { windColor, windColorAlpha, windIntensity } from '../lib/wind-color'
 
 interface BeaufortPickerProps {
   value: BeaufortForce
@@ -8,22 +9,6 @@ interface BeaufortPickerProps {
 }
 
 const FORCES: BeaufortForce[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-
-const FORCE_COLORS: Record<number, string> = {
-  0: 'from-sky-300 via-sky-200 to-blue-200',
-  1: 'from-sky-400 via-sky-300 to-blue-300',
-  2: 'from-cyan-400 via-sky-400 to-blue-400',
-  3: 'from-emerald-400 via-teal-400 to-cyan-400',
-  4: 'from-lime-400 via-green-400 to-emerald-400',
-  5: 'from-yellow-400 via-amber-400 to-orange-400',
-  6: 'from-amber-400 via-orange-400 to-orange-500',
-  7: 'from-orange-400 via-orange-500 to-red-400',
-  8: 'from-orange-500 via-red-500 to-red-600',
-  9: 'from-red-500 via-red-600 to-rose-600',
-  10: 'from-red-600 via-rose-600 to-rose-700',
-  11: 'from-red-700 via-rose-700 to-fuchsia-700',
-  12: 'from-red-800 via-fuchsia-800 to-purple-800',
-}
 
 function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
   const trackRef = useRef<HTMLDivElement>(null)
@@ -75,6 +60,7 @@ function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
   }, [value, onChange])
 
   const info = t(`beaufort.${value}`, { returnObjects: true }) as { label: string; description: string; windSpeed: string; seaState: string }
+  const intensity = windIntensity(value)
 
   return (
     <div className="select-none touch-none">
@@ -93,7 +79,16 @@ function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
         onPointerUp={handlePointerUp}
         onKeyDown={handleKeyDown}
       >
-        <div className={`absolute inset-0 bg-gradient-to-r ${FORCE_COLORS[value]} opacity-30 transition-all duration-500`} />
+        <div
+          data-force-fill
+          className="absolute inset-0 transition-all duration-500"
+          style={{
+            background: `linear-gradient(90deg, ${windColorAlpha(value, 0.05)} 0%, ${windColorAlpha(
+              value,
+              0.18 + intensity * 0.52,
+            )} 100%)`,
+          }}
+        />
 
         <div className="absolute inset-0 flex items-center px-1">
           {FORCES.map((f) => (
@@ -113,7 +108,7 @@ function BeaufortPicker({ value, onChange }: BeaufortPickerProps) {
           style={{ left: `clamp(6px, calc(${(value / 12) * 100}% - 12px), calc(100% - 30px))` }}
         >
           <div className="w-full h-full rounded-full bg-white shadow-lg shadow-black/30 border-2 border-ocean-200 flex items-center justify-center">
-            <div className="w-1.5 h-5 rounded-full bg-ocean-800/50" />
+            <div className="w-1.5 h-5 rounded-full" style={{ backgroundColor: windColor(value) }} />
           </div>
         </div>
       </div>
