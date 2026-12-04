@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { RigType, HullMaterial, NavigationPriority, NavigationZone, TimeOfDay } from '../hooks/useBoatProfile'
 import { useBoatProfile } from '../hooks/useBoatProfile'
+import { BOAT_PRESETS, applyBoatPreset } from '../lib/boat-presets'
 import HintTooltip from './HintTooltip'
 
 const RIG_OPTIONS: { value: RigType; icon: string }[] = [
@@ -218,6 +219,29 @@ export default function BoatProfilePanel() {
             >
               {isEn ? 'Collapse' : 'Minimizar'}
             </button>
+          </div>
+
+          <div className="mb-6">
+            <label className="block text-sail-500 text-xs font-semibold uppercase tracking-wider mb-2">
+              {isEn ? 'Start from a known model' : 'Empieza desde un modelo conocido'}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {BOAT_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  onClick={() => updateProfile(applyBoatPreset(preset))}
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl border border-ocean-700/30 bg-ocean-950/40 hover:border-cyan-500/40 hover:bg-cyan-500/10 text-sm transition-all cursor-pointer"
+                >
+                  <span className="text-sail-200">{preset.model}</span>
+                  <span className="text-sail-600 text-xs tabular-nums">{preset.lengthMeters} m</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-sail-600">
+              {isEn
+                ? 'Catalogue dimensions — fine-tune them to your own boat. Name and puntal are left as they are.'
+                : 'Medidas de catálogo — ajústalas a tu barco. El nombre y el puntal se quedan como están.'}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">

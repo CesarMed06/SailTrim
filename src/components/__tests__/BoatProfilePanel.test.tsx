@@ -30,4 +30,19 @@ describe('BoatProfilePanel', () => {
     expect(screen.getByText('Alisio')).toBeInTheDocument()
     expect(screen.getByText('Bavaria 34')).toBeInTheDocument()
   })
+
+  it('fills the form from a catalogue preset without touching the boat name', () => {
+    render(<BoatProfilePanel />)
+    fireEvent.click(screen.getByText(/Configura tu barco/i))
+
+    fireEvent.change(screen.getByPlaceholderText('ej. Sagres'), { target: { value: 'Alisio' } })
+    fireEvent.click(screen.getByRole('button', { name: /Hallberg-Rassy 340/i }))
+
+    expect(screen.getByDisplayValue('Hallberg-Rassy 340')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('10.95')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('3.47')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('1.9')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('2017')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Alisio')).toBeInTheDocument()
+  })
 })
