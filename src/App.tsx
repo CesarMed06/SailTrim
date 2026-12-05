@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import './App.css'
 import { TrimProvider } from './context/TrimContext'
@@ -11,17 +11,19 @@ import HowItWorks from './components/HowItWorks'
 import WindSelector from './components/WindSelector'
 import ConditionsPanel from './components/ConditionsPanel'
 import Dashboard from './components/Dashboard'
-import Logbook from './components/Logbook'
-import SimulationPanel from './components/SimulationPanel'
-import BoatProfilePanel from './components/BoatProfilePanel'
-import ChatSection from './components/ChatSection'
-import NMEAPanel from './components/NMEAPanel'
+import DeferredSection from './components/DeferredSection'
 import Footer from './components/Footer'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import SEO from './components/SEO'
 import OfflineBanner from './components/OfflineBanner'
 import PWAInstallPrompt from './components/PWAInstallPrompt'
 import SWUpdatePrompt from './components/SWUpdatePrompt'
+
+const Logbook = lazy(() => import('./components/Logbook'))
+const BoatProfilePanel = lazy(() => import('./components/BoatProfilePanel'))
+const ChatSection = lazy(() => import('./components/ChatSection'))
+const SimulationPanel = lazy(() => import('./components/SimulationPanel'))
+const NMEAPanel = lazy(() => import('./components/NMEAPanel'))
 
 function AppInner() {
   const { isRunning, wind, toggle } = useWindSimulation()
@@ -73,11 +75,21 @@ function AppInner() {
         <WindSelector />
         <ConditionsPanel />
         <Dashboard simulationRunning={isRunning} onToggleSimulation={toggle} />
-        <Logbook />
-        <BoatProfilePanel />
-        <ChatSection />
-        <SimulationPanel isRunning={isRunning} wind={wind} onToggle={toggle} />
-        <NMEAPanel />
+        <DeferredSection>
+          <Logbook />
+        </DeferredSection>
+        <DeferredSection>
+          <BoatProfilePanel />
+        </DeferredSection>
+        <DeferredSection minHeight="80vh">
+          <ChatSection />
+        </DeferredSection>
+        <DeferredSection minHeight="80vh">
+          <SimulationPanel isRunning={isRunning} wind={wind} onToggle={toggle} />
+        </DeferredSection>
+        <DeferredSection minHeight="80vh">
+          <NMEAPanel />
+        </DeferredSection>
       </main>
       <PWAInstallPrompt />
       <SWUpdatePrompt />
