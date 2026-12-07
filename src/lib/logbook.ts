@@ -18,6 +18,15 @@ export interface LogEntry {
 
 export type LogDraft = Omit<LogEntry, 'id' | 'createdAt' | 'note'>
 
+export interface LogConditions {
+  boatType: BoatType
+  windForce: BeaufortForce
+  windAngle: WindAngle
+  seaState?: DouglasScale
+  experience: ExperienceLevel
+  mode: LogMode
+}
+
 export const MAX_LOG_ENTRIES = 20
 
 const BOAT_TYPES: BoatType[] = ['monohull', 'catamaran', 'trimaran', 'cruiser', 'racer', 'dinghy']
@@ -36,6 +45,29 @@ export function summarize(markdown: string, summary = ''): string {
   return first.length > 160 ? `${first.slice(0, 157)}…` : first
 }
 
+export function sanitizeConditions(value: unknown): LogConditions | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  const boatType = BOAT_TYPES.includes(record.boatType as BoatType) ? (record.boatType as BoatType) : null
+  const experience = LEVELS.includes(record.experience as ExperienceLevel) ? (record.experience as ExperienceLevel) : null
+  const mode = MODES.includes(record.mode as LogMode) ? (record.mode as LogMode) : null
+  const windAngle = ANGLES.includes(record.windAngle as WindAngle) ? (record.windAngle as WindAngle) : null
+  const force = record.windForce
+  if (!boatType || !experience || !mode || windAngle === null) return null
+  if (typeof force !== 'number' || !Number.isInteger(force) || force < 0 || force > 12) return null
+  const sea = record.seaState
+  const seaState =
+    typeof sea === 'number' && Number.isInteger(sea) && sea >= 0 && sea <= 9 ? (sea as DouglasScale) : undefined
+  return {
+    boatType,
+    windForce: force as BeaufortForce,
+    windAngle,
+    seaState,
+    experience,
+    mode,
+  }
+}
+
 export function sanitizeEntry(value: unknown): LogEntry | null {
   if (!value || typeof value !== 'object') return null
   const record = value as Record<string, unknown>
@@ -43,25 +75,12 @@ export function sanitizeEntry(value: unknown): LogEntry | null {
   const createdAt = typeof record.createdAt === 'number' && Number.isFinite(record.createdAt) ? record.createdAt : 0
   const plan = typeof record.plan === 'string' ? record.plan : ''
   if (!id || !createdAt || !plan.trim()) return null
-  const boatType = BOAT_TYPES.includes(record.boatType as BoatType) ? (record.boatType as BoatType) : null
-  const experience = LEVELS.includes(record.experience as ExperienceLevel) ? (record.experience as ExperienceLevel) : null
-  const mode = MODES.includes(record.mode as LogMode) ? (record.mode as LogMode) : null
-  const windAngle = ANGLES.includes(record.windAngle as WindAngle) ? (record.windAngle as WindAngle) : null
-  const force = record.windForce
-  if (!boatType || !experience || !mode || windAngle === null) return null
-  if (typeof force !== 'number' || force < 0 || force > 12) return null
-  const sea = record.seaState
-  const seaState =
-    typeof sea === 'number' && sea >= 0 && sea <= 9 ? (sea as DouglasScale) : undefined
+  const conditions = sanitizeConditions(record)
+  if (!conditions) return null
   return {
     id,
     createdAt,
-    boatType,
-    windForce: force as BeaufortForce,
-    windAngle,
-    seaState,
-    experience,
-    mode,
+    ...conditions,
     summary: typeof record.summary === 'string' ? record.summary : '',
     plan,
     note: typeof record.note === 'string' ? record.note : '',

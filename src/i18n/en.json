@@ -119,7 +119,18 @@
     "sampleCta": "Add my key",
     "sampleBasedOn": "Example with typical conditions",
     "languageClearedTitle": "Previous plan cleared",
-    "languageCleared": "Changing the language cleared the plan: Gemini writes the text and it does not translate well out of context. Press «Analyze trim» to see it in the new language."
+    "languageCleared": "Changing the language cleared the plan: Gemini writes the text and it does not translate well out of context. Press «Analyze trim» to see it in the new language.",
+    "share": "Share",
+    "linkCopied": "✓ Link copied",
+    "linkFailed": "Couldn't copy the link",
+    "linkInvalidTitle": "Invalid link",
+    "linkInvalid": "This shared link is incomplete or damaged. Ask them to copy it again in full.",
+    "sharedBadge": "Shared plan",
+    "sharedNotice": "Someone shared this plan with you by link. You can save it to your logbook or analyze the trim with your own conditions.",
+    "basedOnShared": "Plan received by link",
+    "offlineBadge": "Last saved plan",
+    "offlineNotice": "Offline: this is the last plan you got, saved on {{date}}.",
+    "basedOnOffline": "Last plan saved on this device"
   },
   "logbook": {
     "eyebrow": "Onboard logbook",
@@ -332,7 +343,7 @@
         "sections": [
           {
             "title": "What is stored and where",
-            "text": "Your boat profile, conversations, language and data mode are saved in this browser's local storage. They never leave your device."
+            "text": "Your boat profile, conversations, the last trim plan, language and data mode are saved in this browser's local storage. They never leave your device."
           },
           {
             "title": "Your Gemini key",

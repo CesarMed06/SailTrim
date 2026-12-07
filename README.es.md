@@ -5,7 +5,7 @@ Asistente IA de trimado de velas: convierte el tipo de barco, la fuerza y el án
 [Demo en vivo](https://sail-trim.vercel.app/) · [English](README.md) · [Licencia MIT](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-208%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-234%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
@@ -43,6 +43,7 @@ Está pensado para quien está aprendiendo o quiere contrastar su criterio a bor
 - Simulador de viento para probar la app sin instrumentos.
 - Plan de ejemplo sin clave: «Analizar trimado» devuelve un ejemplo etiquetado en lugar de llamar a Gemini.
 - Bitácora de trimado: guarda cada plan con las condiciones y tus propias notas, todo en el navegador.
+- Compartir un plan de trimado por enlace: el plan y sus condiciones viajan en el hash de la URL, sin servidor. El último plan queda disponible sin conexión.
 - Perfil del barco: modelo, aparejo, casco, dimensiones, zona, mes y tripulación.
 - Interfaz en español e inglés.
 - PWA instalable con funcionamiento offline para las herramientas locales.

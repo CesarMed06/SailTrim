@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTrim } from '../context/trim-context'
 import { useLogbook } from '../context/logbook-context'
-import { analyzeTrimStream, getApiKey, getEffectiveConditions } from '../lib/gemini'
+import { analyzeTrimStream, getApiKey, getEffectiveConditions, type EffectiveConditions } from '../lib/gemini'
 import { describeCut } from '../lib/gemini-client'
 import { MarkdownText } from './MarkdownText'
 import { getSamplePlan } from '../data/sample-plan'
 import { splitTrimPlan } from '../lib/trim-plan'
-import { summarize } from '../lib/logbook'
+import { summarize, type LogConditions } from '../lib/logbook'
+import { buildShareLink, decodeSharedPlan, readShareToken, type PlanSnapshot } from '../lib/plan-share'
+import { readLastPlan, writeLastPlan } from '../lib/last-plan'
+import { getCurrentLanguage, switchLanguage } from '../i18n'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -17,6 +20,21 @@ function formatInterval(sec: number): string {
   if (sec < 60) return `${sec} s`
   if (sec === 60) return '1 min'
   return `${sec / 60} min`
+}
+
+type ForeignPlan =
+  | { kind: 'shared'; conditions: LogConditions }
+  | { kind: 'offline'; conditions: LogConditions; savedAt: number }
+
+function conditionsFromEffective(effective: EffectiveConditions): LogConditions {
+  return {
+    boatType: effective.boatType,
+    windForce: effective.force,
+    windAngle: effective.angle,
+    seaState: effective.seaState,
+    experience: effective.experience,
+    mode: effective.mode,
+  }
 }
 
 interface TrimAnalyzerProps {
@@ -39,6 +57,9 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const [clearedForLanguage, setClearedForLanguage] = useState(false)
   const [saved, setSaved] = useState(false)
   const [elapsed, setElapsed] = useState(0)
+  const [foreign, setForeign] = useState<ForeignPlan | null>(null)
+  const [linkState, setLinkState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [linkError, setLinkError] = useState(false)
   const { addEntry } = useLogbook()
   const loadingRef = useRef(false)
   const autoRef = useRef(auto)
@@ -49,6 +70,10 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const abortRef = useRef<AbortController | null>(null)
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingPlanRef = useRef<PlanSnapshot | null>(null)
+  const lastConditionsRef = useRef<LogConditions | null>(null)
+  const resultBoxRef = useRef<HTMLDivElement | null>(null)
+  const linkErrorRef = useRef<HTMLDivElement | null>(null)
   const { t, i18n } = useTranslation()
   const isEn = i18n.language === 'en'
   const { markdown, plan } = useMemo(() => splitTrimPlan(result), [result])
@@ -114,6 +139,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     if (!apiKey) {
       setError('')
       setWarning('')
+      setForeign(null)
       setResult(getSamplePlan(i18n.language))
       setResultKey((k) => k + 1)
       setSample(true)
@@ -123,6 +149,8 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
 
     setSample(false)
     setClearedForLanguage(false)
+    setForeign(null)
+    lastConditionsRef.current = conditionsFromEffective(current)
     loadingRef.current = true
     const keepResult = keepCurrent && statusRef.current === 'success' && !sampleRef.current
     if (keepResult) {
@@ -183,16 +211,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     }
   }, [i18n])
 
-  useEffect(() => {
-    if (!auto || mode === 'manual') return
-    runAnalysis(true)
-    const id = setInterval(() => runAnalysis(true), intervalSec * 1000)
-    return () => clearInterval(id)
-  }, [auto, mode, runAnalysis, intervalSec])
-
-  useEffect(() => {
-    const hadPlan = resultRef.current !== ''
-    const wasLoading = loadingRef.current
+  const stopAnalysis = useCallback(() => {
     runGen.current += 1
     abortRef.current?.abort()
     abortRef.current = null
@@ -204,6 +223,38 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     loadingRef.current = false
     setStreaming(false)
     setRefreshing(false)
+  }, [])
+
+  const applyPlan = useCallback((snapshot: PlanSnapshot, origin: ForeignPlan) => {
+    resultRef.current = snapshot.result
+    setResult(snapshot.result)
+    setResultKey((k) => k + 1)
+    setError('')
+    setWarning('')
+    setSample(false)
+    setClearedForLanguage(false)
+    setForeign(origin)
+    setStatus('success')
+  }, [])
+
+  useEffect(() => {
+    if (!auto || mode === 'manual') return
+    runAnalysis(true)
+    const id = setInterval(() => runAnalysis(true), intervalSec * 1000)
+    return () => clearInterval(id)
+  }, [auto, mode, runAnalysis, intervalSec])
+
+  useEffect(() => {
+    const pending = pendingPlanRef.current
+    pendingPlanRef.current = null
+    const hadPlan = resultRef.current !== ''
+    const wasLoading = loadingRef.current
+    stopAnalysis()
+    setForeign(null)
+    if (pending && pending.lang === i18n.language) {
+      applyPlan(pending, { kind: 'shared', conditions: pending.conditions })
+      return
+    }
     resultRef.current = ''
     setResult('')
     setError('')
@@ -211,22 +262,91 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     setSample(false)
     setClearedForLanguage((prev) => prev || hadPlan || wasLoading)
     setStatus('idle')
-  }, [i18n.language])
+  }, [i18n.language, applyPlan, stopAnalysis])
+
+  useEffect(() => {
+    if (status !== 'success' || streaming || sample || foreign || !result) return
+    const lastConditions = lastConditionsRef.current
+    if (!lastConditions) return
+    writeLastPlan({
+      lang: i18n.language === 'en' ? 'en' : 'es',
+      result,
+      conditions: lastConditions,
+    })
+  }, [status, streaming, sample, foreign, result, i18n.language])
+
+  useEffect(() => {
+    if (foreign?.kind !== 'shared') return
+    const node = resultBoxRef.current
+    if (!node || typeof node.scrollIntoView !== 'function') return
+    const reduce =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    node.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }, [foreign])
+
+  useEffect(() => {
+    if (!linkError) return
+    const node = linkErrorRef.current
+    if (!node || typeof node.scrollIntoView !== 'function') return
+    node.scrollIntoView({ block: 'center' })
+  }, [linkError])
+
+  useEffect(() => {
+    let cancelled = false
+    const openShared = (snapshot: PlanSnapshot) => {
+      stopAnalysis()
+      if (snapshot.lang !== getCurrentLanguage()) {
+        pendingPlanRef.current = snapshot
+        switchLanguage(snapshot.lang)
+        return
+      }
+      applyPlan(snapshot, { kind: 'shared', conditions: snapshot.conditions })
+    }
+    const loadHash = async (): Promise<boolean> => {
+      const token = readShareToken(window.location.hash)
+      if (!token) return false
+      const shared = await decodeSharedPlan(token)
+      if (cancelled) return false
+      if (!shared) {
+        setLinkError(true)
+        return false
+      }
+      setLinkError(false)
+      try {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+      } catch {
+      }
+      openShared(shared)
+      return true
+    }
+    const boot = async () => {
+      const loaded = await loadHash()
+      if (loaded || cancelled || navigator.onLine) return
+      const last = readLastPlan()
+      if (last && last.lang === getCurrentLanguage()) {
+        applyPlan(last, { kind: 'offline', conditions: last.conditions, savedAt: last.savedAt })
+      }
+    }
+    void boot()
+    const onHash = () => {
+      void loadHash()
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => {
+      cancelled = true
+      window.removeEventListener('hashchange', onHash)
+    }
+  }, [applyPlan, stopAnalysis])
 
   const saveToLogbook = useCallback(() => {
     const split = splitTrimPlan(result)
     addEntry({
-      boatType: effective.boatType,
-      windForce: effective.force,
-      windAngle: effective.angle,
-      seaState: effective.seaState,
-      experience: effective.experience,
-      mode: effective.mode,
+      ...(foreign?.conditions ?? conditionsFromEffective(effective)),
       summary: summarize(split.markdown, split.plan?.summary ?? ''),
       plan: result,
     })
     setSaved(true)
-  }, [addEntry, effective, result])
+  }, [addEntry, effective, foreign, result])
 
   const copyResult = useCallback(async () => {
     const split = splitTrimPlan(result)
@@ -240,6 +360,37 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     } catch {
     }
   }, [result])
+
+  const sharePlan = useCallback(async () => {
+    const snapshot: PlanSnapshot = {
+      lang: i18n.language === 'en' ? 'en' : 'es',
+      result,
+      conditions: foreign?.conditions ?? conditionsFromEffective(effective),
+    }
+    try {
+      const link = await buildShareLink(snapshot, window.location.href)
+      await navigator.clipboard.writeText(link)
+      setLinkState('copied')
+      setTimeout(() => setLinkState('idle'), 1500)
+    } catch {
+      setLinkState('failed')
+      setTimeout(() => setLinkState('idle'), 3000)
+    }
+  }, [effective, foreign, i18n.language, result])
+
+  const conditionsLine = (value: LogConditions): string => {
+    const sea = value.seaState === undefined ? null : t(`douglas.${value.seaState}.label`)
+    return [
+      t(`boatTypes.${value.boatType}`),
+      `${value.windAngle}° ${t(`windAngles.${value.windAngle}.short`)}`,
+      `F${value.windForce}`,
+      sea,
+      t(`experience.${value.experience}`),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  const foreignLine = foreign ? conditionsLine(foreign.conditions) : ''
 
   return (
     <div className="mt-10">
@@ -292,6 +443,20 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
           </div>
         )}
       </div>
+
+      {linkError && (
+        <div
+          ref={linkErrorRef}
+          role="status"
+          className="mt-6 scroll-mt-24 flex items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 px-5 py-4 animate-fade-in"
+        >
+          <span className="shrink-0 text-lg leading-none">⚠️</span>
+          <div>
+            <p className="text-sm font-semibold text-amber-300">{t('trimAnalyzer.linkInvalidTitle')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-sail-500">{t('trimAnalyzer.linkInvalid')}</p>
+          </div>
+        </div>
+      )}
 
       {!hasData && (
         <p className="text-center text-amber-400/90 text-sm mt-4">
@@ -348,8 +513,8 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
       )}
 
       {result && (status === 'success' || status === 'loading') && (
-        <div className="mt-6 bg-ocean-950/60 border border-cyan-500/20 rounded-2xl p-6 md:p-8 animate-slide-up">
-          <div className="flex items-center justify-between mb-5">
+        <div ref={resultBoxRef} className="mt-6 scroll-mt-24 bg-ocean-950/60 border border-cyan-500/20 rounded-2xl p-6 md:p-8 animate-slide-up">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-2 text-cyan-400 text-xs font-semibold tracking-widest uppercase">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -372,7 +537,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {!sample && !streaming && (
                 <button
                   onClick={saveToLogbook}
@@ -380,6 +545,26 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
                   className="flex items-center gap-1.5 text-xs font-medium transition-colors disabled:cursor-default text-sail-600 hover:text-cyan-300 disabled:text-green-400"
                 >
                   {saved ? t('trimAnalyzer.savedPlan') : t('trimAnalyzer.savePlan')}
+                </button>
+              )}
+              {!sample && !streaming && (
+                <button
+                  onClick={sharePlan}
+                  className="flex items-center gap-1.5 text-xs font-medium transition-colors text-sail-600 hover:text-sail-300"
+                >
+                  {linkState === 'copied' ? (
+                    <span className="text-green-400">{t('trimAnalyzer.linkCopied')}</span>
+                  ) : linkState === 'failed' ? (
+                    <span className="text-red-400">{t('trimAnalyzer.linkFailed')}</span>
+                  ) : (
+                    <>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      </svg>
+                      {t('trimAnalyzer.share')}
+                    </>
+                  )}
                 </button>
               )}
               <button
@@ -400,6 +585,35 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
               </button>
             </div>
           </div>
+
+          {foreign?.kind === 'shared' && (
+            <div role="status" className="mb-5 flex items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/5 px-4 py-3">
+              <span className="shrink-0 text-lg leading-none">🔗</span>
+              <div>
+                <p className="text-sm font-semibold text-cyan-300">{t('trimAnalyzer.sharedBadge')}</p>
+                <p className="mt-1 text-xs leading-relaxed text-sail-500">{t('trimAnalyzer.sharedNotice')}</p>
+                <p className="mt-1.5 text-xs font-medium text-sail-300">{foreignLine}</p>
+              </div>
+            </div>
+          )}
+
+          {foreign?.kind === 'offline' && (
+            <div role="status" className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 px-4 py-3">
+              <span className="shrink-0 text-lg leading-none">⚓</span>
+              <div>
+                <p className="text-sm font-semibold text-amber-300">{t('trimAnalyzer.offlineBadge')}</p>
+                <p className="mt-1 text-xs leading-relaxed text-sail-500">
+                  {t('trimAnalyzer.offlineNotice', {
+                    date: new Date(foreign.savedAt).toLocaleString(isEn ? 'en-GB' : 'es-ES', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                  })}
+                </p>
+                <p className="mt-1.5 text-xs font-medium text-sail-300">{foreignLine}</p>
+              </div>
+            </div>
+          )}
 
           {sample && (
             <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-4 sm:flex-row sm:items-center">
@@ -473,15 +687,19 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
           {!streaming && (
           <div className="mt-7 pt-4 border-t border-ocean-800/20 flex items-center justify-between text-xs">
             <span className="text-sail-700">
-              {sample
-                ? t('trimAnalyzer.sampleBasedOn')
-                : t('trimAnalyzer.basedOn') +
-                  ' · ' +
-                  (mode === 'manual'
-                    ? t('trimAnalyzer.manualMode')
-                    : mode === 'demo'
-                      ? t('trimAnalyzer.liveSim')
-                      : t('trimAnalyzer.shipData'))}
+              {foreign
+                ? foreign.kind === 'shared'
+                  ? t('trimAnalyzer.basedOnShared')
+                  : t('trimAnalyzer.basedOnOffline')
+                : sample
+                  ? t('trimAnalyzer.sampleBasedOn')
+                  : t('trimAnalyzer.basedOn') +
+                    ' · ' +
+                    (mode === 'manual'
+                      ? t('trimAnalyzer.manualMode')
+                      : mode === 'demo'
+                        ? t('trimAnalyzer.liveSim')
+                        : t('trimAnalyzer.shipData'))}
             </span>
             <button
               onClick={() => runAnalysis()}
