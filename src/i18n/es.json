@@ -99,6 +99,15 @@
     "errorCheckKey": "Comprueba tu API key o tu conexión a internet e inténtalo de nuevo.",
     "retry": "Reintentar",
     "planTitle": "Plan de trimado",
+    "keySettings": "Ajustes clave",
+    "structuredPlan": "plan estructurado",
+    "planGroups": {
+      "mainsail": "Mayor",
+      "headsail": "Foque / Genoa",
+      "rigging": "Mástil y jarcia",
+      "crew": "Tripulación",
+      "safety": "Seguridad"
+    },
     "updating": "actualizando…",
     "writing": "escribiendo el plan…",
     "waiting": "El patrón está pensando… {{seconds}} s",

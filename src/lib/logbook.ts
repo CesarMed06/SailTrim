@@ -1,4 +1,5 @@
 import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, WindAngle } from '../types'
+import { formatTrimPlan } from './trim-plan'
 
 export type LogMode = 'manual' | 'demo' | 'live'
 
@@ -119,7 +120,7 @@ export function logbookToText(entries: LogEntry[], locale: string): string {
     )
     if (entry.summary) blocks.push(entry.summary)
     if (entry.note.trim()) blocks.push('', entry.note.trim())
-    blocks.push('', entry.plan.trim(), '')
+    blocks.push('', formatTrimPlan(entry.plan), '')
   }
   return blocks.join('\n')
 }

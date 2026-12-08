@@ -52,6 +52,22 @@ describe('Logbook', () => {
     expect(screen.getByRole('heading', { name: 'Resumen' })).toBeInTheDocument()
   })
 
+  it('shows the key settings of a saved structured plan without the raw JSON', () => {
+    const structured = {
+      ...entry,
+      plan: '## Resumen\n\nViento estable.\n\n<!--TRIM_PLAN_JSON-->\n{"summary":"Estable","mainsail":[{"item":"Cunningham","setting":"Flojo","reason":"Poca bolsa"}],"headsail":[],"rigging":[],"crew":[],"safety":["Chaleco puesto"]}',
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([structured]))
+    renderLogbook()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver plan' }))
+    expect(screen.getByRole('heading', { name: 'Resumen' })).toBeInTheDocument()
+    expect(screen.getByText('Ajustes clave')).toBeInTheDocument()
+    expect(screen.getByText('Cunningham')).toBeInTheDocument()
+    expect(screen.getByText('Chaleco puesto')).toBeInTheDocument()
+    expect(screen.queryByText(/TRIM_PLAN_JSON/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/"summary"/)).not.toBeInTheDocument()
+  })
+
   it('keeps the note in storage', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([entry]))
     renderLogbook()
