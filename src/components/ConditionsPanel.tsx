@@ -6,9 +6,10 @@ import ExperienceToggle from './ExperienceToggle'
 import SeaStateSelector from './SeaStateSelector'
 
 function ConditionsPanel() {
-  const { conditions, setBoatType, setWindForce, setExperience, setSeaState } = useTrim()
-  const { boatType, windForce, experience, seaState } = conditions
-  const { t } = useTranslation()
+  const { conditions, setBoatType, setWindForce, setExperience, setSeaState, setBoatSpeed } = useTrim()
+  const { boatType, windForce, experience, seaState, boatSpeedKnots } = conditions
+  const { t, i18n } = useTranslation()
+  const isEn = i18n.language === 'en'
 
   return (
     <section id="conditions" className="relative py-24 px-4">
@@ -58,6 +59,24 @@ function ConditionsPanel() {
             </h3>
             <SeaStateSelector value={seaState} onChange={setSeaState} />
           </div>
+        </div>
+
+        <div className="bg-ocean-900/30 border border-ocean-800/30 rounded-3xl p-6 md:p-8">
+          <h3 className="text-sm font-semibold text-sail-500 uppercase tracking-wider mb-5 flex items-center gap-2">
+            {isEn ? 'BOAT SPEED (optional)' : 'VELOCIDAD DEL BARCO (opcional)'}
+          </h3>
+          <input
+            type="number"
+            step="0.1"
+            min="0"
+            value={boatSpeedKnots ?? ''}
+            onChange={(e) => setBoatSpeed(e.target.value ? parseFloat(e.target.value) : null)}
+            placeholder={isEn ? 'e.g. 5.5 kn' : 'ej. 5,5 nudos'}
+            className="w-full bg-ocean-950/60 border border-ocean-700/40 focus:border-cyan-500/50 rounded-xl px-4 py-2.5 text-white text-sm placeholder-sail-700 outline-none transition-colors"
+          />
+          <p className="mt-2 text-xs text-sail-600">
+            {isEn ? 'Enables apparent wind and VMG in the trim plan.' : 'Activa el viento aparente y la VMG en el plan de trimado.'}
+          </p>
         </div>
 
         <div className="mt-10 text-center">

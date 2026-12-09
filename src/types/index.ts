@@ -25,6 +25,7 @@ export interface TrimConditions {
   experience: ExperienceLevel
   seaState?: DouglasScale
   sailInventory?: string[]
+  boatSpeedKnots?: number | null
 }
 
 export interface TrimRecommendation {
