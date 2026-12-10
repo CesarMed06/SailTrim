@@ -90,7 +90,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     return () => clearInterval(id)
   }, [status, streaming])
 
-  const runAnalysis = useCallback(async () => {
+  const runAnalysis = useCallback(async (keepCurrent = false) => {
     if (loadingRef.current) return
     const current = effectiveRef.current
     if (current.mode !== 'manual' && !liveWindRef.current) return
@@ -107,7 +107,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
 
     setSample(false)
     loadingRef.current = true
-    const keepResult = statusRef.current === 'success' && !sampleRef.current
+    const keepResult = keepCurrent && statusRef.current === 'success' && !sampleRef.current
     if (keepResult) {
       setRefreshing(true)
     } else {
@@ -157,10 +157,18 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
 
   useEffect(() => {
     if (!auto || mode === 'manual') return
-    runAnalysis()
-    const id = setInterval(runAnalysis, intervalSec * 1000)
+    runAnalysis(true)
+    const id = setInterval(() => runAnalysis(true), intervalSec * 1000)
     return () => clearInterval(id)
   }, [auto, mode, runAnalysis, intervalSec])
+
+  useEffect(() => {
+    setResult('')
+    setError('')
+    setWarning('')
+    setSample(false)
+    setStatus('idle')
+  }, [i18n.language])
 
   const copyResult = useCallback(async () => {
     const split = splitTrimPlan(result)
@@ -179,7 +187,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     <div className="mt-10">
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
         <button
-          onClick={runAnalysis}
+          onClick={() => runAnalysis()}
           disabled={!hasData || status === 'loading'}
           className="flex-1 relative px-8 py-4 bg-gradient-to-r from-cyan-500 to-wind-500 hover:from-cyan-400 hover:to-wind-400 text-white font-bold text-lg rounded-2xl transition-all duration-300 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 active:scale-[0.98] overflow-hidden"
         >
@@ -263,7 +271,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
             </p>
           </div>
           <button
-            onClick={runAnalysis}
+            onClick={() => runAnalysis()}
             className="shrink-0 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 text-sm font-semibold rounded-xl transition-all"
           >
             {t('trimAnalyzer.retry')}
@@ -397,7 +405,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
                       : t('trimAnalyzer.shipData'))}
             </span>
             <button
-              onClick={runAnalysis}
+              onClick={() => runAnalysis()}
               className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors"
             >
               {t('trimAnalyzer.reanalyze')}

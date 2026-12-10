@@ -113,11 +113,11 @@ export function buildTrimPrompt(c: EffectiveConditions): string {
     ? `Current navigation data:
 ${describeConditions(c)}
 ${boatBlock}
-With this data, give me the complete trim plan${boatContext ? ' for this boat' : ''}.`
+With this data, give me the complete trim plan${boatContext ? ' for this boat' : ''}. Write the whole answer in English, including the headings, the advice and every JSON value.`
     : `Datos actuales de navegación:
 ${describeConditions(c)}
 ${boatBlock}
-Con estos datos, dame el plan de trimado completo${boatContext ? ' para este barco' : ''}.`
+Con estos datos, dame el plan de trimado completo${boatContext ? ' para este barco' : ''}. Responde todo en español, incluidos los títulos, los consejos y cada valor del JSON.`
 }
 
 function getSystemPrompt(): string {

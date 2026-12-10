@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TrimProvider } from '../../context/TrimContext'
+import i18n from '../../i18n'
 import TrimAnalyzer from '../TrimAnalyzer'
 
 const keyState = vi.hoisted(() => ({ value: null as string | null }))
@@ -25,7 +26,8 @@ function renderAnalyzer() {
   return { onOpenApiKey, view }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('es')
   localStorage.clear()
   keyState.value = null
   analyzeStream.fn.mockReset()
@@ -83,5 +85,34 @@ describe('TrimAnalyzer', () => {
     expect(analyzeStream.fn).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Plan de ejemplo')).not.toBeInTheDocument()
     expect(view.container.textContent).not.toContain('Cazar el pajarín')
+  })
+
+  it('clears the previous plan while a new analysis runs', async () => {
+    keyState.value = 'user-key'
+    analyzeStream.fn.mockResolvedValueOnce('## Resumen\n\nPrimer plan.\n')
+    const { view } = renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    await waitFor(() => expect(view.container.textContent).toContain('Primer plan'))
+
+    analyzeStream.fn.mockImplementationOnce(() => new Promise<string>(() => {}))
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+
+    expect(view.container.textContent).not.toContain('Primer plan')
+    expect(screen.getByText('Consultando al patrón…')).toBeInTheDocument()
+  })
+
+  it('drops the plan when the interface language changes', async () => {
+    keyState.value = 'user-key'
+    analyzeStream.fn.mockResolvedValue('## Resumen\n\nViento estable.\n')
+    const { view } = renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    await waitFor(() => expect(view.container.textContent).toContain('Viento estable'))
+
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+
+    expect(view.container.textContent).not.toContain('Viento estable')
+    expect(screen.getByRole('button', { name: /Analyze trim/i })).toBeInTheDocument()
   })
 })
