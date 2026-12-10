@@ -5,7 +5,7 @@ const DEFAULT_TIMEOUT_MS = 25_000
 const FIRST_CHUNK_TIMEOUT_MS = 30_000
 const RETRY_DELAY_MS = 1_500
 
-export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'] as const
+export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash'] as const
 
 export type GeminiErrorCode = 'auth' | 'rateLimit' | 'length' | 'timeout' | 'network' | 'empty' | 'server' | 'truncated' | 'blocked' | 'unknown'
 
@@ -270,7 +270,7 @@ export async function generateContentStream({
       return attempt()
     }
 
-    const retryable = error.code === 'rateLimit' || error.code === 'server' || error.code === 'empty'
+    const retryable = error.code === 'rateLimit' || error.code === 'server' || error.code === 'empty' || error.code === 'timeout'
     if (!retryable) throw error
     await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
     cancelled()
@@ -289,7 +289,9 @@ export async function generateContent({
   try {
     return await tryModels(apiKey, body, timeoutMs)
   } catch (error) {
-    const retryable = error instanceof GeminiError && (error.code === 'rateLimit' || error.code === 'server' || error.code === 'empty')
+    const retryable =
+      error instanceof GeminiError &&
+      (error.code === 'rateLimit' || error.code === 'server' || error.code === 'empty' || error.code === 'timeout')
     if (!retryable) throw error
     await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
     return tryModels(apiKey, body, timeoutMs)
