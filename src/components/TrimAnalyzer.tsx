@@ -5,6 +5,7 @@ import { analyzeTrimStream, getApiKey, getEffectiveConditions } from '../lib/gem
 import { describeCut } from '../lib/gemini-client'
 import { MarkdownText } from './MarkdownText'
 import { getSamplePlan } from '../data/samplePlan'
+import { splitTrimPlan } from '../lib/trim-plan'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -41,6 +42,8 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { t, i18n } = useTranslation()
+  const isEn = i18n.language === 'en'
+  const { markdown, plan } = useMemo(() => splitTrimPlan(result), [result])
 
   useEffect(() => {
     autoRef.current = auto
@@ -160,8 +163,12 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   }, [auto, mode, runAnalysis, intervalSec])
 
   const copyResult = useCallback(async () => {
+    const split = splitTrimPlan(result)
+    const payload = split.plan
+      ? `${split.markdown}\n\n\`\`\`json\n${JSON.stringify(split.plan, null, 2)}\n\`\`\``
+      : split.markdown
     try {
-      await navigator.clipboard.writeText(result)
+      await navigator.clipboard.writeText(payload)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
@@ -322,8 +329,51 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
             </div>
           )}
 
+          {plan && (
+            <div className="mb-5 rounded-2xl border border-ocean-700/30 bg-ocean-950/40 p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-cyan-400">
+                  {isEn ? 'Key settings' : 'Ajustes clave'}
+                </span>
+                <span className="text-[10px] text-sail-600">{isEn ? 'structured plan' : 'plan estructurado'}</span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { title: isEn ? 'Mainsail' : 'Mayor', items: plan.mainsail },
+                  { title: isEn ? 'Headsail' : 'Foque / Genoa', items: plan.headsail },
+                  { title: isEn ? 'Rigging' : 'Mástil y jarcia', items: plan.rigging },
+                  { title: isEn ? 'Crew' : 'Tripulación', items: plan.crew },
+                ]
+                  .filter((group) => group.items.length > 0)
+                  .map((group) => (
+                    <div key={group.title}>
+                      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-sail-600">{group.title}</p>
+                      <ul className="space-y-1.5">
+                        {group.items.map((entry, index) => (
+                          <li key={`${group.title}-${index}`} className="text-xs leading-snug">
+                            <span className="font-semibold text-sail-200">{entry.item}</span>
+                            <span className="text-sail-500"> — </span>
+                            <span className="text-white">{entry.setting}</span>
+                            {entry.reason && <span className="block text-[11px] text-sail-600">{entry.reason}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+              </div>
+              {plan.safety.length > 0 && (
+                <div className="mt-3 border-t border-ocean-800/30 pt-3">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-sail-600">{isEn ? 'Safety' : 'Seguridad'}</p>
+                  <ul className="list-disc space-y-1 pl-4 text-[11px] leading-snug text-sail-500">
+                    {plan.safety.map((note) => <li key={note}>{note}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
           <div key={resultKey} className="animate-fade-in">
-            <MarkdownText text={result} variant="panel" />
+            <MarkdownText text={markdown} variant="panel" />
           </div>
 
           {warning && (
