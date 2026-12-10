@@ -244,15 +244,15 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
       )}
 
       {status === 'loading' && !result && (
-        <div role="status" aria-live="polite" className="mt-6 bg-ocean-950/60 border border-ocean-800/30 rounded-2xl py-14 flex flex-col items-center justify-center animate-fade-in">
-          <div className="relative w-16 h-16">
+        <div role="status" aria-live="polite" className="mt-6 bg-ocean-950/60 border border-ocean-800/30 rounded-3xl px-6 py-16 md:py-24 flex flex-col items-center justify-center animate-fade-in">
+          <div className="relative w-24 h-24 md:w-28 md:h-28">
             <div className="absolute inset-0 rounded-full border-4 border-ocean-800 border-t-cyan-400 animate-spin" />
-            <div className="absolute inset-0 flex items-center justify-center text-2xl">⛵</div>
+            <div className="absolute inset-0 flex items-center justify-center text-4xl md:text-5xl">⛵</div>
           </div>
-          <p className="mt-5 text-cyan-300 font-semibold animate-pulse">{t('trimAnalyzer.consulting')}</p>
-          <p className="text-sail-600 text-sm mt-1">{t('trimAnalyzer.analyzingDetail')}</p>
+          <p className="mt-7 text-cyan-300 font-semibold text-xl md:text-2xl animate-pulse">{t('trimAnalyzer.consulting')}</p>
+          <p className="text-sail-500 text-sm md:text-base mt-2">{t('trimAnalyzer.analyzingDetail')}</p>
           {elapsed > 0 && (
-            <p aria-hidden="true" className="text-sail-600 text-xs mt-3">{t('trimAnalyzer.waiting', { seconds: elapsed })}</p>
+            <p aria-hidden="true" className="text-sail-600 text-sm mt-4">{t('trimAnalyzer.waiting', { seconds: elapsed })}</p>
           )}
         </div>
       )}

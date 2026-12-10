@@ -6,6 +6,7 @@ import i18n, { getCurrentLanguage } from '../i18n'
 import { generateContentStream } from './gemini-client'
 import { buildBoatContext } from './boat-context'
 import { apparentWind, vmg } from './sailing-math'
+import { replyLanguageMismatch } from './language-guard'
 
 export interface EffectiveConditions {
   angle: WindAngle
@@ -156,7 +157,9 @@ Use dash lists and bold for important items.
 After the last section add exactly this line and, below it, one compact JSON object with the key settings, with no code fences and no text after it:
 <!--TRIM_PLAN_JSON-->
 {"summary":"one sentence","mainsail":[{"item":"cunningham","setting":"...","reason":"..."}],"headsail":[{"item":"...","setting":"...","reason":"..."}],"rigging":[{"item":"...","setting":"...","reason":"..."}],"crew":[{"item":"...","setting":"...","reason":"..."}],"safety":["..."]}
-Give 2 to 5 entries per list. Keep every value short, in English, and make the JSON valid.`
+Give 2 to 5 entries per list. Keep every value short, in English, and make the JSON valid.
+
+Language lock: every word you write must be in English, including the headings and every JSON value, even if the sailor writes in another language.`
   }
 
   return `Eres un instructor de vela oceánica con 30 años de experiencia en regatas y cruceros. Hablas con terminología marinera real en español: ceñida, través, descuartelar, aleta, empopada, mayor, foque, genoa, escota, traveller, cunningham, pajarín, rizos, backstay, obenques, carro de escota, enrollador. Conoces cada tipo de embarcación (monocasco, catamarán, trimarán, crucero, regata, vela ligera) y cómo se comporta en cada fuerza de viento.
@@ -192,19 +195,43 @@ Usa listas con guiones y negrita para lo importante.
 Después de la última sección añade exactamente esta línea y, debajo, un objeto JSON compacto con los ajustes clave, sin bloques de código y sin texto después:
 <!--TRIM_PLAN_JSON-->
 {"summary":"una frase","mainsail":[{"item":"cunningham","setting":"...","reason":"..."}],"headsail":[{"item":"...","setting":"...","reason":"..."}],"rigging":[{"item":"...","setting":"...","reason":"..."}],"crew":[{"item":"...","setting":"...","reason":"..."}],"safety":["..."]}
-Pon de 2 a 5 elementos por lista. Usa valores cortos, en español, y que el JSON sea válido.`
+Pon de 2 a 5 elementos por lista. Usa valores cortos, en español, y que el JSON sea válido.
+
+Bloqueo de idioma: cada palabra que escribas debe estar en español, incluidos los títulos y cada valor del JSON, aunque el navegante escriba en otro idioma.`
 }
 
-export function analyzeTrimStream(
+function buildRequestBody(prompt: string) {
+  return {
+    system_instruction: { parts: [{ text: getSystemPrompt() }] },
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.6, maxOutputTokens: 32768, thinkingConfig: { thinkingLevel: 'low' } },
+  }
+}
+
+export function buildLanguageRetryPrompt(prompt: string, lang: 'es' | 'en'): string {
+  return lang === 'en'
+    ? `${prompt}\n\nYour previous answer came back in Spanish. Write the answer again, complete, only in English: every heading, every sentence and every JSON value.`
+    : `${prompt}\n\nTu respuesta anterior salió en inglés. Escribe la respuesta otra vez, completa, solo en español: cada título, cada frase y cada valor del JSON.`
+}
+
+export async function analyzeTrimStream(
   c: EffectiveConditions,
   apiKey: string,
   onText: (text: string) => void,
 ): Promise<string> {
-  const body = {
-    system_instruction: { parts: [{ text: getSystemPrompt() }] },
-    contents: [{ role: 'user', parts: [{ text: buildTrimPrompt(c) }] }],
-    generationConfig: { temperature: 0.6, maxOutputTokens: 32768, thinkingConfig: { thinkingLevel: 'low' } },
-  }
+  const lang = getCurrentLanguage()
+  const prompt = buildTrimPrompt(c)
+  const text = await generateContentStream({ apiKey, body: buildRequestBody(prompt), timeoutMs: 60_000, onText })
+  if (!replyLanguageMismatch(text, lang)) return text
 
-  return generateContentStream({ apiKey, body, timeoutMs: 60_000, onText })
+  try {
+    return await generateContentStream({
+      apiKey,
+      body: buildRequestBody(buildLanguageRetryPrompt(prompt, lang)),
+      timeoutMs: 60_000,
+      onText,
+    })
+  } catch {
+    return text
+  }
 }
