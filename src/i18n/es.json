@@ -115,7 +115,9 @@
     "sampleBadge": "Plan de ejemplo",
     "sampleNotice": "Este plan es un ejemplo con condiciones típicas: no está calculado con tu viento ni con tu barco. Con tu clave gratuita de Gemini, el patrón analiza tus datos reales.",
     "sampleCta": "Añadir mi clave",
-    "sampleBasedOn": "Ejemplo con condiciones típicas"
+    "sampleBasedOn": "Ejemplo con condiciones típicas",
+    "languageClearedTitle": "Plan anterior borrado",
+    "languageCleared": "Al cambiar de idioma se borró el plan: el texto lo escribe Gemini y no se traduce bien fuera de contexto. Pulsa «Analizar trimado» para verlo en el nuevo idioma."
   },
   "chat": {
     "step": "Paso 4",

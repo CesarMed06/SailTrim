@@ -34,11 +34,13 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const [refreshing, setRefreshing] = useState(false)
   const [streaming, setStreaming] = useState(false)
   const [sample, setSample] = useState(false)
+  const [clearedForLanguage, setClearedForLanguage] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const loadingRef = useRef(false)
   const autoRef = useRef(auto)
   const statusRef = useRef(status)
   const sampleRef = useRef(sample)
+  const resultRef = useRef(result)
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { t, i18n } = useTranslation()
@@ -56,6 +58,10 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   useEffect(() => {
     sampleRef.current = sample
   }, [sample])
+
+  useEffect(() => {
+    resultRef.current = result
+  }, [result])
 
   useEffect(() => {
     return () => {
@@ -106,6 +112,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     }
 
     setSample(false)
+    setClearedForLanguage(false)
     loadingRef.current = true
     const keepResult = keepCurrent && statusRef.current === 'success' && !sampleRef.current
     if (keepResult) {
@@ -163,10 +170,13 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   }, [auto, mode, runAnalysis, intervalSec])
 
   useEffect(() => {
+    const hadPlan = resultRef.current !== ''
+    resultRef.current = ''
     setResult('')
     setError('')
     setWarning('')
     setSample(false)
+    setClearedForLanguage(hadPlan)
     setStatus('idle')
   }, [i18n.language])
 
@@ -241,6 +251,16 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
             ? t('trimAnalyzer.activateSim')
             : t('trimAnalyzer.connectNmea')}
         </p>
+      )}
+
+      {clearedForLanguage && !result && status === 'idle' && (
+        <div role="status" className="mt-6 flex items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/5 px-5 py-4 animate-fade-in">
+          <span className="shrink-0 text-lg leading-none">ℹ️</span>
+          <div>
+            <p className="text-sm font-semibold text-cyan-300">{t('trimAnalyzer.languageClearedTitle')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-sail-500">{t('trimAnalyzer.languageCleared')}</p>
+          </div>
+        </div>
       )}
 
       {status === 'loading' && !result && (
@@ -415,7 +435,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
         </div>
       )}
 
-      {status === 'idle' && (
+      {status === 'idle' && !clearedForLanguage && (
         <div className="mt-6 text-center py-8 text-sail-700 text-sm">
           <span className="inline-flex items-center gap-2">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

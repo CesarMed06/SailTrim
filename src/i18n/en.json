@@ -115,7 +115,9 @@
     "sampleBadge": "Sample plan",
     "sampleNotice": "This plan is an example based on typical conditions: it is not calculated from your wind or your boat. With your free Gemini key, the skipper analyzes your real data.",
     "sampleCta": "Add my key",
-    "sampleBasedOn": "Example with typical conditions"
+    "sampleBasedOn": "Example with typical conditions",
+    "languageClearedTitle": "Previous plan cleared",
+    "languageCleared": "Changing the language cleared the plan: Gemini writes the text and it does not translate well out of context. Press «Analyze trim» to see it in the new language."
   },
   "chat": {
     "step": "Step 4",
