@@ -41,6 +41,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const statusRef = useRef(status)
   const sampleRef = useRef(sample)
   const resultRef = useRef(result)
+  const runGen = useRef(0)
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { t, i18n } = useTranslation()
@@ -126,25 +127,30 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     setStreaming(true)
     setResultKey((k) => k + 1)
     streamBuffer.current = ''
+    const gen = ++runGen.current
     const stopStream = () => {
       if (streamTimer.current) clearTimeout(streamTimer.current)
       streamTimer.current = null
     }
     try {
       const text = await analyzeTrimStream(current, apiKey, (partial) => {
+        if (gen !== runGen.current) return
         streamBuffer.current = partial
         if (streamTimer.current) return
         streamTimer.current = setTimeout(() => {
           streamTimer.current = null
+          if (gen !== runGen.current) return
           setResult(streamBuffer.current)
           setStatus('success')
         }, 120)
       })
       stopStream()
+      if (gen !== runGen.current) return
       setResult(text)
       setStatus('success')
     } catch (err) {
       stopStream()
+      if (gen !== runGen.current) return
       const partial = streamBuffer.current
       if (partial) {
         setResult(partial)
@@ -171,12 +177,13 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
 
   useEffect(() => {
     const hadPlan = resultRef.current !== ''
+    runGen.current += 1
     resultRef.current = ''
     setResult('')
     setError('')
     setWarning('')
     setSample(false)
-    setClearedForLanguage(hadPlan)
+    setClearedForLanguage((prev) => prev || hadPlan)
     setStatus('idle')
   }, [i18n.language])
 
@@ -253,7 +260,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
         </p>
       )}
 
-      {clearedForLanguage && !result && status === 'idle' && (
+      {clearedForLanguage && !result && (
         <div role="status" className="mt-6 flex items-start gap-3 rounded-2xl border border-cyan-500/25 bg-cyan-500/5 px-5 py-4 animate-fade-in">
           <span className="shrink-0 text-lg leading-none">ℹ️</span>
           <div>
