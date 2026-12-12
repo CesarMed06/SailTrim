@@ -184,6 +184,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
 
   useEffect(() => {
     const hadPlan = resultRef.current !== ''
+    const wasLoading = loadingRef.current
     runGen.current += 1
     abortRef.current?.abort()
     abortRef.current = null
@@ -200,7 +201,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     setError('')
     setWarning('')
     setSample(false)
-    setClearedForLanguage((prev) => prev || hadPlan)
+    setClearedForLanguage((prev) => prev || hadPlan || wasLoading)
     setStatus('idle')
   }, [i18n.language])
 

@@ -207,7 +207,22 @@ describe('TrimAnalyzer', () => {
     })
 
     expect(view.container.textContent).not.toContain('Late reply')
-    expect(screen.queryByText('Previous plan cleared')).not.toBeInTheDocument()
+    expect(screen.getByText('Previous plan cleared')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Analyze trim/i })).toBeInTheDocument()
+  })
+
+  it('explains that the running analysis stopped when the language changes', async () => {
+    keyState.value = 'user-key'
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    expect(screen.getByText('Consultando al patrón…')).toBeInTheDocument()
+
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+
+    expect(screen.queryByText('Consulting the skipper…')).not.toBeInTheDocument()
+    expect(screen.getByText('Previous plan cleared')).toBeInTheDocument()
+    expect(screen.getByText(/Press «Analyze trim» to see it in the new language/i)).toBeInTheDocument()
   })
 })
