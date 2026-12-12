@@ -157,6 +157,39 @@ describe('TrimAnalyzer', () => {
     expect(screen.queryByText('Previous plan cleared')).not.toBeInTheDocument()
   })
 
+  it('aborts the running request when the language changes', async () => {
+    keyState.value = 'user-key'
+    const signals: AbortSignal[] = []
+    analyzeStream.fn.mockImplementation((_c, _k, _onText, signal: AbortSignal) => {
+      signals.push(signal)
+      return new Promise<string>(() => {})
+    })
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    expect(signals[0]?.aborted).toBe(false)
+
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+
+    expect(signals[0]?.aborted).toBe(true)
+  })
+
+  it('starts a new analysis after the language change drops the running one', async () => {
+    keyState.value = 'user-key'
+    const { view } = renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    expect(screen.getByText('Consultando al patrón…')).toBeInTheDocument()
+
+    await act(async () => {
+      await i18n.changeLanguage('en')
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Analyze trim/i }))
+
+    expect(analyzeStream.fn).toHaveBeenCalledTimes(2)
+    expect(view.container.textContent).toContain('Consulting the skipper')
+  })
+
   it('drops a reply that arrives after the language change', async () => {
     keyState.value = 'user-key'
     let finish: (text: string) => void = () => {}

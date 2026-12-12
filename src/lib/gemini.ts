@@ -218,11 +218,12 @@ export async function analyzeTrimStream(
   c: EffectiveConditions,
   apiKey: string,
   onText: (text: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   const lang = getCurrentLanguage()
   const prompt = buildTrimPrompt(c)
-  const text = await generateContentStream({ apiKey, body: buildRequestBody(prompt), timeoutMs: 60_000, onText })
-  if (!replyLanguageMismatch(text, lang)) return text
+  const text = await generateContentStream({ apiKey, body: buildRequestBody(prompt), timeoutMs: 60_000, onText, signal })
+  if (signal?.aborted || !replyLanguageMismatch(text, lang)) return text
 
   try {
     return await generateContentStream({
@@ -230,6 +231,7 @@ export async function analyzeTrimStream(
       body: buildRequestBody(buildLanguageRetryPrompt(prompt, lang)),
       timeoutMs: 60_000,
       onText,
+      signal,
     })
   } catch {
     return text

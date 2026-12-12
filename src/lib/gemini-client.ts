@@ -48,6 +48,7 @@ interface GenerateContentOptions {
   body: unknown
   timeoutMs?: number
   retryDelayMs?: number
+  signal?: AbortSignal
 }
 
 function extractText(payload: GeminiPayload): string {
@@ -122,8 +123,12 @@ async function streamModel(
   body: unknown,
   idleTimeoutMs: number,
   onText: (text: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  else signal?.addEventListener('abort', abort, { once: true })
   const firstChunkTimeoutMs = Math.min(FIRST_CHUNK_TIMEOUT_MS, idleTimeoutMs)
   let received = false
   let timer = setTimeout(() => controller.abort(), firstChunkTimeoutMs)
@@ -205,6 +210,7 @@ async function streamModel(
     throw new GeminiError('network')
   } finally {
     clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
   }
 }
 
@@ -213,6 +219,7 @@ export async function generateContentStream({
   body,
   timeoutMs = 20_000,
   retryDelayMs = RETRY_DELAY_MS,
+  signal,
   onText,
 }: GenerateContentOptions & { onText: (text: string) => void }): Promise<string> {
   if (!apiKey.trim()) throw new GeminiError('auth')
@@ -223,13 +230,18 @@ export async function generateContentStream({
     emitted = true
     onText(text)
   }
+  const cancelled = () => {
+    if (!signal?.aborted) return
+    throw new GeminiError('timeout')
+  }
 
   const attempt = async (): Promise<string> => {
     lastError = new GeminiError('unknown')
     for (const model of GEMINI_MODELS) {
       try {
-        return await streamModel(model, apiKey, body, timeoutMs, emit)
+        return await streamModel(model, apiKey, body, timeoutMs, emit, signal)
       } catch (error) {
+        if (signal?.aborted) throw error
         if (!(error instanceof GeminiError) || error.code === 'auth' || error.code === 'network' || emitted) {
           throw error
         }
@@ -242,6 +254,7 @@ export async function generateContentStream({
   try {
     return await attempt()
   } catch (error) {
+    cancelled()
     if (!(error instanceof GeminiError)) throw error
 
     if (emitted) {
@@ -253,12 +266,14 @@ export async function generateContentStream({
       if (!cutRetryable) throw error
       emitted = false
       await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+      cancelled()
       return attempt()
     }
 
     const retryable = error.code === 'rateLimit' || error.code === 'server' || error.code === 'empty'
     if (!retryable) throw error
     await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+    cancelled()
     return attempt()
   }
 }

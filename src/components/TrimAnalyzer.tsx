@@ -42,6 +42,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const sampleRef = useRef(sample)
   const resultRef = useRef(result)
   const runGen = useRef(0)
+  const abortRef = useRef<AbortController | null>(null)
   const streamBuffer = useRef('')
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { t, i18n } = useTranslation()
@@ -128,6 +129,9 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
     setResultKey((k) => k + 1)
     streamBuffer.current = ''
     const gen = ++runGen.current
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
     const stopStream = () => {
       if (streamTimer.current) clearTimeout(streamTimer.current)
       streamTimer.current = null
@@ -143,7 +147,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
           setResult(streamBuffer.current)
           setStatus('success')
         }, 120)
-      })
+      }, controller.signal)
       stopStream()
       if (gen !== runGen.current) return
       setResult(text)
@@ -162,9 +166,12 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
         setStatus('error')
       }
     } finally {
-      loadingRef.current = false
-      setRefreshing(false)
-      setStreaming(false)
+      if (gen === runGen.current) {
+        abortRef.current = null
+        loadingRef.current = false
+        setRefreshing(false)
+        setStreaming(false)
+      }
     }
   }, [i18n])
 
@@ -178,6 +185,16 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   useEffect(() => {
     const hadPlan = resultRef.current !== ''
     runGen.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
+    if (streamTimer.current) {
+      clearTimeout(streamTimer.current)
+      streamTimer.current = null
+    }
+    streamBuffer.current = ''
+    loadingRef.current = false
+    setStreaming(false)
+    setRefreshing(false)
     resultRef.current = ''
     setResult('')
     setError('')
