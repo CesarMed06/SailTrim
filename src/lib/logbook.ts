@@ -1,5 +1,5 @@
 import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, WindAngle } from '../types'
-import { formatTrimPlan } from './trim-plan'
+import { formatTrimPlan, splitTrimPlan, type StructuredTrimPlan } from './trim-plan'
 
 export type LogMode = 'manual' | 'demo' | 'live'
 
@@ -123,4 +123,127 @@ export function logbookToText(entries: LogEntry[], locale: string): string {
     blocks.push('', formatTrimPlan(entry.plan), '')
   }
   return blocks.join('\n')
+}
+
+export interface LogbookLabels {
+  title: string
+  exported: (date: string) => string
+  boat: string
+  angle: string
+  wind: string
+  sea: string
+  level: string
+  mode: string
+  summary: string
+  notes: string
+  boatType: (boatType: BoatType) => string
+  experience: (experience: ExperienceLevel) => string
+  windAngle: (windAngle: WindAngle) => string
+  modeLabel: (mode: LogMode) => string
+  seaState: (seaState: DouglasScale) => string
+  planGroups: Record<'mainsail' | 'headsail' | 'rigging' | 'crew' | 'safety', string>
+}
+
+export interface LogbookExportEntry {
+  id: string
+  createdAt: string
+  boatType: BoatType
+  windAngle: WindAngle
+  windForce: BeaufortForce
+  seaState: DouglasScale | null
+  experience: ExperienceLevel
+  mode: LogMode
+  summary: string
+  note: string
+  plan: string
+  settings: StructuredTrimPlan | null
+}
+
+export interface LogbookExport {
+  app: 'SailTrim'
+  version: 1
+  exportedAt: string
+  entries: LogbookExportEntry[]
+}
+
+const PLAN_GROUPS = ['mainsail', 'headsail', 'rigging', 'crew'] as const
+
+function demoteHeadings(markdown: string): string {
+  return markdown.replace(/^(#{1,5})\s/gm, '#$1 ')
+}
+
+function settingsToMarkdown(plan: StructuredTrimPlan, labels: LogbookLabels): string {
+  const blocks: string[] = []
+  if (plan.summary) blocks.push(plan.summary)
+  for (const key of PLAN_GROUPS) {
+    const items = plan[key]
+    if (items.length === 0) continue
+    const lines = [`## ${labels.planGroups[key]}`, '']
+    for (const item of items) {
+      lines.push(`- **${item.item}** — ${item.setting}${item.reason ? ` (${item.reason})` : ''}`)
+    }
+    blocks.push(lines.join('\n'))
+  }
+  if (plan.safety.length > 0) {
+    const lines = [`## ${labels.planGroups.safety}`, '']
+    for (const note of plan.safety) lines.push(`- ${note}`)
+    blocks.push(lines.join('\n'))
+  }
+  return blocks.join('\n\n')
+}
+
+export function logbookToMarkdown(
+  entries: LogEntry[],
+  locale: string,
+  labels: LogbookLabels,
+  exportedAt = Date.now(),
+): string {
+  if (entries.length === 0) return ''
+  const exportDate = new Date(exportedAt).toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' })
+  const blocks: string[] = [`# ${labels.title}\n\n_${labels.exported(exportDate)}_`]
+  for (const entry of entries) {
+    const date = new Date(entry.createdAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+    const lines: string[] = [`## ${date}`, '']
+    lines.push(`- **${labels.boat}:** ${labels.boatType(entry.boatType)}`)
+    lines.push(`- **${labels.angle}:** ${entry.windAngle}° ${labels.windAngle(entry.windAngle)}`)
+    lines.push(`- **${labels.wind}:** F${entry.windForce}`)
+    if (entry.seaState !== undefined) lines.push(`- **${labels.sea}:** ${labels.seaState(entry.seaState)}`)
+    lines.push(`- **${labels.level}:** ${labels.experience(entry.experience)}`)
+    lines.push(`- **${labels.mode}:** ${labels.modeLabel(entry.mode)}`)
+    const summary = entry.summary.trim()
+    if (summary) lines.push('', `**${labels.summary}:** ${summary}`)
+    const note = entry.note.trim()
+    if (note) lines.push('', `**${labels.notes}:** ${note}`)
+    const { markdown, plan } = splitTrimPlan(entry.plan)
+    const body = markdown || (plan ? settingsToMarkdown(plan, labels) : '')
+    if (body) lines.push('', demoteHeadings(body))
+    blocks.push(lines.join('\n'))
+  }
+  return `${blocks.join('\n\n---\n\n')}\n`
+}
+
+export function logbookToJson(entries: LogEntry[], exportedAt = Date.now()): string {
+  const payload: LogbookExport = {
+    app: 'SailTrim',
+    version: 1,
+    exportedAt: new Date(exportedAt).toISOString(),
+    entries: entries.map((entry) => {
+      const { markdown, plan } = splitTrimPlan(entry.plan)
+      return {
+        id: entry.id,
+        createdAt: new Date(entry.createdAt).toISOString(),
+        boatType: entry.boatType,
+        windAngle: entry.windAngle,
+        windForce: entry.windForce,
+        seaState: entry.seaState ?? null,
+        experience: entry.experience,
+        mode: entry.mode,
+        summary: entry.summary,
+        note: entry.note,
+        plan: markdown,
+        settings: plan,
+      }
+    }),
+  }
+  return `${JSON.stringify(payload, null, 2)}\n`
 }
