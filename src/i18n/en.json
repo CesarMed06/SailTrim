@@ -106,6 +106,8 @@
     "intervalLabel": "Continuous analysis interval",
     "copied": "✓ Copied",
     "copy": "Copy",
+    "savePlan": "Save to logbook",
+    "savedPlan": "✓ Saved",
     "basedOn": "Based on current conditions",
     "manualMode": "manual mode",
     "liveSim": "live simulation",
@@ -118,6 +120,29 @@
     "sampleBasedOn": "Example with typical conditions",
     "languageClearedTitle": "Previous plan cleared",
     "languageCleared": "Changing the language cleared the plan: Gemini writes the text and it does not translate well out of context. Press «Analyze trim» to see it in the new language."
+  },
+  "logbook": {
+    "eyebrow": "Onboard logbook",
+    "title": "Your trim logbook",
+    "subtitle": "Save each trim plan with your own notes. Next time the same conditions show up, you know what worked.",
+    "empty": "No trim saved yet",
+    "emptyHint": "Analyze the trim and press «Save to logbook». The plan, the conditions and your notes stay in this browser.",
+    "count": "{{count}} saved",
+    "note": "Notes",
+    "notePlaceholder": "How did it go? Real wind, feel of the boat, what worked…",
+    "viewPlan": "View plan",
+    "hidePlan": "Hide plan",
+    "delete": "Delete",
+    "confirmDelete": "Delete for good?",
+    "clearAll": "Clear logbook",
+    "confirmClear": "Delete all?",
+    "cancel": "Cancel",
+    "copyAll": "Copy all",
+    "modes": {
+      "manual": "Manual",
+      "demo": "Demo",
+      "live": "Live"
+    }
   },
   "chat": {
     "step": "Step 4",

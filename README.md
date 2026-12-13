@@ -5,7 +5,7 @@ An AI sail-trim assistant: it turns boat type, wind strength and angle, sea stat
 [Live demo](https://sail-trim.vercel.app/) · [Español](README.es.md) · [MIT license](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-189%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-206%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
@@ -42,6 +42,7 @@ It is built for people learning to trim, or for experienced sailors who want a s
 - Live instrument data over WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) and Signal K.
 - Wind simulator, so the app can be tried without instruments on board.
 - Sample plan without a key: "Analyze trim" returns a labelled example instead of calling Gemini.
+- Trim logbook: save each plan with the conditions and your own notes, all in the browser.
 - Boat profile: model, rig, hull, dimensions, cruising area, month and crew.
 - Spanish and English interface.
 - Installable PWA, offline for the local tools.

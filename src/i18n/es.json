@@ -106,6 +106,8 @@
     "intervalLabel": "Intervalo de análisis continuo",
     "copied": "✓ Copiado",
     "copy": "Copiar",
+    "savePlan": "Guardar en bitácora",
+    "savedPlan": "✓ Guardado",
     "basedOn": "Basado en las condiciones actuales",
     "manualMode": "modo manual",
     "liveSim": "simulación en vivo",
@@ -118,6 +120,29 @@
     "sampleBasedOn": "Ejemplo con condiciones típicas",
     "languageClearedTitle": "Plan anterior borrado",
     "languageCleared": "Al cambiar de idioma se borró el plan: el texto lo escribe Gemini y no se traduce bien fuera de contexto. Pulsa «Analizar trimado» para verlo en el nuevo idioma."
+  },
+  "logbook": {
+    "eyebrow": "Bitácora de a bordo",
+    "title": "Tu bitácora de trimado",
+    "subtitle": "Guarda cada plan con tus propias notas. La próxima vez que se repitan esas condiciones, ya sabrás qué funcionó.",
+    "empty": "Todavía no has guardado ningún trimado",
+    "emptyHint": "Analiza el trimado y pulsa «Guardar en bitácora». El plan, las condiciones y tus notas se quedan en este navegador.",
+    "count": "{{count}} guardados",
+    "note": "Notas",
+    "notePlaceholder": "¿Cómo fue? Viento real, sensaciones del barco, qué funcionó…",
+    "viewPlan": "Ver plan",
+    "hidePlan": "Ocultar plan",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar del todo?",
+    "clearAll": "Vaciar bitácora",
+    "confirmClear": "¿Borrar todo?",
+    "cancel": "Cancelar",
+    "copyAll": "Copiar todo",
+    "modes": {
+      "manual": "Manual",
+      "demo": "Demo",
+      "live": "En vivo"
+    }
   },
   "chat": {
     "step": "Paso 4",

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TrimProvider } from '../../context/TrimContext'
+import { LogbookProvider } from '../../context/LogbookContext'
 import i18n from '../../i18n'
 import TrimAnalyzer from '../TrimAnalyzer'
 
@@ -19,9 +20,11 @@ vi.mock('../../lib/gemini', async (importOriginal) => {
 function renderAnalyzer() {
   const onOpenApiKey = vi.fn()
   const view = render(
-    <TrimProvider>
-      <TrimAnalyzer onOpenApiKey={onOpenApiKey} />
-    </TrimProvider>,
+    <LogbookProvider>
+      <TrimProvider>
+        <TrimAnalyzer onOpenApiKey={onOpenApiKey} />
+      </TrimProvider>
+    </LogbookProvider>,
   )
   return { onOpenApiKey, view }
 }
@@ -224,5 +227,27 @@ describe('TrimAnalyzer', () => {
     expect(screen.queryByText('Consulting the skipper…')).not.toBeInTheDocument()
     expect(screen.getByText('Previous plan cleared')).toBeInTheDocument()
     expect(screen.getByText(/Press «Analyze trim» to see it in the new language/i)).toBeInTheDocument()
+  })
+
+  it('saves the finished plan to the logbook', async () => {
+    keyState.value = 'user-key'
+    analyzeStream.fn.mockResolvedValue(
+      '## Resumen\n\nViento estable.\n\n<!--TRIM_PLAN_JSON-->\n{"summary":"Estable y plano","mainsail":[],"headsail":[],"rigging":[],"crew":[],"safety":[]}',
+    )
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar en bitácora' }))
+
+    expect(screen.getByText('✓ Guardado')).toBeInTheDocument()
+    const stored = JSON.parse(localStorage.getItem('sailtrim-logbook') ?? '[]')
+    expect(stored).toHaveLength(1)
+    expect(stored[0].summary).toBe('Estable y plano')
+    expect(stored[0].windAngle).toBe(45)
+  })
+
+  it('does not offer to save the sample plan', () => {
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    expect(screen.queryByRole('button', { name: 'Guardar en bitácora' })).not.toBeInTheDocument()
   })
 })
