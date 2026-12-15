@@ -4,6 +4,26 @@ import { TrimProvider } from '../../context/TrimContext'
 import { LogbookProvider } from '../../context/LogbookContext'
 import i18n from '../../i18n'
 import TrimAnalyzer from '../TrimAnalyzer'
+import { decodeSharedPlan, encodeSharedPlan, type PlanSnapshot } from '../../lib/plan-share'
+import { LAST_PLAN_KEY } from '../../lib/last-plan'
+
+const sharedConditions = {
+  boatType: 'catamaran' as const,
+  windForce: 6 as const,
+  windAngle: 120 as const,
+  seaState: 3 as const,
+  experience: 'advanced' as const,
+  mode: 'manual' as const,
+}
+
+function sharedPlan(overrides: Partial<PlanSnapshot> = {}): PlanSnapshot {
+  return {
+    lang: 'es',
+    result: '## Resumen\n\nPlan compartido desde el barco.\n',
+    conditions: sharedConditions,
+    ...overrides,
+  }
+}
 
 const keyState = vi.hoisted(() => ({ value: null as string | null }))
 const analyzeStream = vi.hoisted(() => ({ fn: vi.fn() }))
@@ -35,6 +55,9 @@ beforeEach(async () => {
   keyState.value = null
   analyzeStream.fn.mockReset()
   analyzeStream.fn.mockImplementation(() => new Promise<string>(() => {}))
+  window.history.replaceState(null, '', '/')
+  Object.defineProperty(navigator, 'onLine', { value: true, configurable: true, writable: true })
+  Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
 })
 
 describe('TrimAnalyzer', () => {
@@ -249,5 +272,142 @@ describe('TrimAnalyzer', () => {
     renderAnalyzer()
     fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
     expect(screen.queryByRole('button', { name: 'Guardar en bitácora' })).not.toBeInTheDocument()
+  })
+
+  it('shows a plan received by link and clears the hash', async () => {
+    const token = await encodeSharedPlan(sharedPlan())
+    window.history.replaceState(null, '', `/#plan=${token}`)
+    const { view } = renderAnalyzer()
+
+    expect(await screen.findByText('Plan compartido')).toBeInTheDocument()
+    expect(view.container.textContent).toContain('Plan compartido desde el barco')
+    expect(window.location.hash).toBe('')
+    expect(screen.getByText('Catamarán · 120° Largo · F6 · Marejada · Avanzado')).toBeInTheDocument()
+    expect(screen.getByText('Plan recibido por enlace')).toBeInTheDocument()
+  })
+
+  it('saves a shared plan with the conditions from the link', async () => {
+    const token = await encodeSharedPlan(sharedPlan())
+    window.history.replaceState(null, '', `/#plan=${token}`)
+    renderAnalyzer()
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar en bitácora' }))
+
+    const stored = JSON.parse(localStorage.getItem('sailtrim-logbook') ?? '[]')
+    expect(stored).toHaveLength(1)
+    expect(stored[0].boatType).toBe('catamaran')
+    expect(stored[0].windAngle).toBe(120)
+    expect(stored[0].windForce).toBe(6)
+    expect(stored[0].seaState).toBe(3)
+    expect(stored[0].experience).toBe('advanced')
+    expect(stored[0].mode).toBe('manual')
+  })
+
+  it('opens a shared plan in its own language', async () => {
+    const token = await encodeSharedPlan(
+      sharedPlan({ lang: 'en', result: '## Summary\n\nThe skipper shared this plan.\n' }),
+    )
+    window.history.replaceState(null, '', `/#plan=${token}`)
+    renderAnalyzer()
+
+    expect(await screen.findByText('Shared plan')).toBeInTheDocument()
+    expect(i18n.language).toBe('en')
+    expect(screen.getByText('Plan received by link')).toBeInTheDocument()
+    expect(screen.queryByText('Previous plan cleared')).not.toBeInTheDocument()
+  })
+
+  it('does not replace the last local plan with a shared one', async () => {
+    const token = await encodeSharedPlan(sharedPlan())
+    window.history.replaceState(null, '', `/#plan=${token}`)
+    renderAnalyzer()
+    expect(await screen.findByText('Plan compartido')).toBeInTheDocument()
+    expect(localStorage.getItem(LAST_PLAN_KEY)).toBeNull()
+  })
+
+  it('restores the last saved plan when the app opens offline', async () => {
+    const last = sharedPlan({
+      result: '## Resumen\n\nÚltimo plan a bordo.\n',
+      conditions: { ...sharedConditions, boatType: 'monohull', windForce: 4, windAngle: 45, seaState: undefined },
+    })
+    localStorage.setItem(
+      LAST_PLAN_KEY,
+      JSON.stringify({ ...last, savedAt: new Date('2026-05-02T10:30:00').getTime() }),
+    )
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true, writable: true })
+    const { view } = renderAnalyzer()
+
+    expect(await screen.findByText('Último plan guardado')).toBeInTheDocument()
+    expect(view.container.textContent).toContain('Último plan a bordo')
+    expect(screen.getByText(/Sin conexión: este es el último plan que recibiste/)).toBeInTheDocument()
+    expect(screen.getByText('Último plan guardado en este dispositivo')).toBeInTheDocument()
+    expect(screen.queryByText(/Pulsa «Analizar trimado»/)).not.toBeInTheDocument()
+  })
+
+  it('does not restore the last plan when the app opens online', async () => {
+    localStorage.setItem(LAST_PLAN_KEY, JSON.stringify({ ...sharedPlan(), savedAt: Date.now() }))
+    renderAnalyzer()
+    await act(async () => {})
+    expect(screen.queryByText('Último plan guardado')).not.toBeInTheDocument()
+    expect(screen.getByText(/Pulsa «Analizar trimado»/)).toBeInTheDocument()
+  })
+
+  it('skips the last plan when it is in another language', async () => {
+    localStorage.setItem(
+      LAST_PLAN_KEY,
+      JSON.stringify({ ...sharedPlan({ lang: 'en', result: '## Summary\n\nOld plan.\n' }), savedAt: Date.now() }),
+    )
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true, writable: true })
+    renderAnalyzer()
+    await act(async () => {})
+    expect(screen.queryByText('Último plan guardado')).not.toBeInTheDocument()
+  })
+
+  it('keeps the finished plan for the next offline visit', async () => {
+    keyState.value = 'user-key'
+    analyzeStream.fn.mockResolvedValue('## Resumen\n\nViento estable.\n')
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+
+    await waitFor(() => expect(localStorage.getItem(LAST_PLAN_KEY)).not.toBeNull())
+    const stored = JSON.parse(localStorage.getItem(LAST_PLAN_KEY) ?? '{}')
+    expect(stored.result).toContain('Viento estable')
+    expect(stored.lang).toBe('es')
+    expect(stored.conditions).toMatchObject({
+      boatType: 'monohull',
+      windForce: 3,
+      windAngle: 45,
+      experience: 'intermediate',
+      mode: 'manual',
+    })
+    expect(stored.savedAt).toBeGreaterThan(0)
+  })
+
+  it('does not keep the sample plan for offline use', () => {
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    expect(localStorage.getItem(LAST_PLAN_KEY)).toBeNull()
+  })
+
+  it('copies a link that carries the plan and its conditions', async () => {
+    keyState.value = 'user-key'
+    analyzeStream.fn.mockResolvedValue('## Resumen\n\nViento estable.\n')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Compartir' }))
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const link = String(writeText.mock.calls[0]?.[0] ?? '')
+    expect(link).toContain('#plan=')
+    const decoded = await decodeSharedPlan(link.split('#plan=')[1] ?? '')
+    expect(decoded?.result).toContain('Viento estable')
+    expect(decoded?.lang).toBe('es')
+    expect(decoded?.conditions).toMatchObject({
+      windAngle: 45,
+      windForce: 3,
+      experience: 'intermediate',
+      mode: 'manual',
+    })
+    expect(await screen.findByText('✓ Enlace copiado')).toBeInTheDocument()
   })
 })

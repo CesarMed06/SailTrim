@@ -119,7 +119,16 @@
     "sampleCta": "Añadir mi clave",
     "sampleBasedOn": "Ejemplo con condiciones típicas",
     "languageClearedTitle": "Plan anterior borrado",
-    "languageCleared": "Al cambiar de idioma se borró el plan: el texto lo escribe Gemini y no se traduce bien fuera de contexto. Pulsa «Analizar trimado» para verlo en el nuevo idioma."
+    "languageCleared": "Al cambiar de idioma se borró el plan: el texto lo escribe Gemini y no se traduce bien fuera de contexto. Pulsa «Analizar trimado» para verlo en el nuevo idioma.",
+    "share": "Compartir",
+    "linkCopied": "✓ Enlace copiado",
+    "linkFailed": "No se pudo copiar el enlace",
+    "sharedBadge": "Plan compartido",
+    "sharedNotice": "Te han pasado este plan por enlace. Puedes guardarlo en tu bitácora o analizar el trimado con tus condiciones.",
+    "basedOnShared": "Plan recibido por enlace",
+    "offlineBadge": "Último plan guardado",
+    "offlineNotice": "Sin conexión: este es el último plan que recibiste, guardado el {{date}}.",
+    "basedOnOffline": "Último plan guardado en este dispositivo"
   },
   "logbook": {
     "eyebrow": "Bitácora de a bordo",
@@ -332,7 +341,7 @@
         "sections": [
           {
             "title": "Qué se guarda y dónde",
-            "text": "El perfil de tu barco, las conversaciones, el idioma y el modo de datos se guardan en el almacenamiento local de este navegador. No salen de tu dispositivo."
+            "text": "El perfil de tu barco, las conversaciones, el último plan de trimado, el idioma y el modo de datos se guardan en el almacenamiento local de este navegador. No salen de tu dispositivo."
           },
           {
             "title": "Tu clave de Gemini",
