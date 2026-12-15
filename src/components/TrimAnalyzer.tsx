@@ -59,6 +59,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const [elapsed, setElapsed] = useState(0)
   const [foreign, setForeign] = useState<ForeignPlan | null>(null)
   const [linkState, setLinkState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [linkError, setLinkError] = useState(false)
   const { addEntry } = useLogbook()
   const loadingRef = useRef(false)
   const autoRef = useRef(auto)
@@ -71,6 +72,8 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   const streamTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingPlanRef = useRef<PlanSnapshot | null>(null)
   const lastConditionsRef = useRef<LogConditions | null>(null)
+  const resultBoxRef = useRef<HTMLDivElement | null>(null)
+  const linkErrorRef = useRef<HTMLDivElement | null>(null)
   const { t, i18n } = useTranslation()
   const isEn = i18n.language === 'en'
   const { markdown, plan } = useMemo(() => splitTrimPlan(result), [result])
@@ -273,6 +276,22 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
   }, [status, streaming, sample, foreign, result, i18n.language])
 
   useEffect(() => {
+    if (foreign?.kind !== 'shared') return
+    const node = resultBoxRef.current
+    if (!node || typeof node.scrollIntoView !== 'function') return
+    const reduce =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    node.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }, [foreign])
+
+  useEffect(() => {
+    if (!linkError) return
+    const node = linkErrorRef.current
+    if (!node || typeof node.scrollIntoView !== 'function') return
+    node.scrollIntoView({ block: 'center' })
+  }, [linkError])
+
+  useEffect(() => {
     let cancelled = false
     const openShared = (snapshot: PlanSnapshot) => {
       stopAnalysis()
@@ -287,7 +306,12 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
       const token = readShareToken(window.location.hash)
       if (!token) return false
       const shared = await decodeSharedPlan(token)
-      if (cancelled || !shared) return false
+      if (cancelled) return false
+      if (!shared) {
+        setLinkError(true)
+        return false
+      }
+      setLinkError(false)
       try {
         window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
       } catch {
@@ -420,6 +444,20 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
         )}
       </div>
 
+      {linkError && (
+        <div
+          ref={linkErrorRef}
+          role="status"
+          className="mt-6 scroll-mt-24 flex items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 px-5 py-4 animate-fade-in"
+        >
+          <span className="shrink-0 text-lg leading-none">⚠️</span>
+          <div>
+            <p className="text-sm font-semibold text-amber-300">{t('trimAnalyzer.linkInvalidTitle')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-sail-500">{t('trimAnalyzer.linkInvalid')}</p>
+          </div>
+        </div>
+      )}
+
       {!hasData && (
         <p className="text-center text-amber-400/90 text-sm mt-4">
           {mode === 'demo'
@@ -475,7 +513,7 @@ function TrimAnalyzer({ onOpenApiKey }: TrimAnalyzerProps) {
       )}
 
       {result && (status === 'success' || status === 'loading') && (
-        <div className="mt-6 bg-ocean-950/60 border border-cyan-500/20 rounded-2xl p-6 md:p-8 animate-slide-up">
+        <div ref={resultBoxRef} className="mt-6 scroll-mt-24 bg-ocean-950/60 border border-cyan-500/20 rounded-2xl p-6 md:p-8 animate-slide-up">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-2 text-cyan-400 text-xs font-semibold tracking-widest uppercase">

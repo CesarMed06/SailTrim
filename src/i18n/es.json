@@ -123,6 +123,8 @@
     "share": "Compartir",
     "linkCopied": "✓ Enlace copiado",
     "linkFailed": "No se pudo copiar el enlace",
+    "linkInvalidTitle": "Enlace no válido",
+    "linkInvalid": "Este enlace compartido está incompleto o dañado. Pide que te lo vuelvan a copiar entero.",
     "sharedBadge": "Plan compartido",
     "sharedNotice": "Te han pasado este plan por enlace. Puedes guardarlo en tu bitácora o analizar el trimado con tus condiciones.",
     "basedOnShared": "Plan recibido por enlace",

@@ -123,6 +123,8 @@
     "share": "Share",
     "linkCopied": "✓ Link copied",
     "linkFailed": "Couldn't copy the link",
+    "linkInvalidTitle": "Invalid link",
+    "linkInvalid": "This shared link is incomplete or damaged. Ask them to copy it again in full.",
     "sharedBadge": "Shared plan",
     "sharedNotice": "Someone shared this plan with you by link. You can save it to your logbook or analyze the trim with your own conditions.",
     "basedOnShared": "Plan received by link",

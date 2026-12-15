@@ -286,6 +286,33 @@ describe('TrimAnalyzer', () => {
     expect(screen.getByText('Plan recibido por enlace')).toBeInTheDocument()
   })
 
+  it('scrolls to the shared plan so it is visible on arrival', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const token = await encodeSharedPlan(sharedPlan())
+    window.history.replaceState(null, '', `/#plan=${token}`)
+    renderAnalyzer()
+
+    expect(await screen.findByText('Plan compartido')).toBeInTheDocument()
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    const target = scrollIntoView.mock.contexts[0] as HTMLElement
+    expect(target.textContent).toContain('Plan compartido desde el barco')
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  it('warns when the shared link is broken', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    window.history.replaceState(null, '', '/#plan=zbroken')
+    renderAnalyzer()
+
+    expect(await screen.findByText('Enlace no válido')).toBeInTheDocument()
+    expect(screen.getByText(/incompleto o dañado/)).toBeInTheDocument()
+    expect(screen.queryByText('Plan compartido')).not.toBeInTheDocument()
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
   it('saves a shared plan with the conditions from the link', async () => {
     const token = await encodeSharedPlan(sharedPlan())
     window.history.replaceState(null, '', `/#plan=${token}`)
