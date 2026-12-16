@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, TrimConditions, WindAngle, WindSide } from '../types'
 import { TrimContext, type LiveWind, type TrimMode } from './trim-context'
+import { safeGetItem, safeSetItem } from '../lib/storage'
 
 const CONDITIONS_KEY = 'sailtrim-conditions'
 
@@ -15,7 +16,7 @@ const DEFAULT_CONDITIONS: TrimConditions = {
 
 function loadConditions(): TrimConditions {
   try {
-    const raw = localStorage.getItem(CONDITIONS_KEY)
+    const raw = safeGetItem(CONDITIONS_KEY)
     if (!raw) return DEFAULT_CONDITIONS
     const stored = JSON.parse(raw) as Partial<TrimConditions>
     return {
@@ -45,7 +46,7 @@ export function TrimProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(CONDITIONS_KEY, JSON.stringify(conditions))
+      safeSetItem(CONDITIONS_KEY, JSON.stringify(conditions))
     } catch {
     }
   }, [conditions])

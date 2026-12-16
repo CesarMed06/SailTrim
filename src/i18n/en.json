@@ -191,7 +191,7 @@
     "noKeyError": "Set up your Gemini key in the panel above to use the chat.",
     "apiError": "Error contacting the AI skipper",
     "retry": "Retry",
-    "storageFull": "Browser storage is full: the oldest chats were removed to save this one. Export the ones you want to keep.",
+    "storageTrimmed": "Browser storage was full: the oldest chats were removed to save the current one. Export the ones you want to keep.",
     "waiting": "The skipper is thinking… {{seconds}}s",
     "ok": "Ok",
     "attachImage": "Attach image",
@@ -406,6 +406,7 @@
         "licenseLink": "View the repository on GitHub"
       }
     },
+  "storage": { "warning": "The browser is not saving your data: chats, the logbook, your boat profile and settings will be lost when you close or reload the page. This usually happens in private mode or when storage is full; export anything you want to keep.", "saveFailed": "Could not save: the browser is not allowing data to be stored." },
   "glossary": {
     "categories": {
       "vela": "⛵ Sail",

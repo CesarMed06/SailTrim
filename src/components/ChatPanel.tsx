@@ -5,6 +5,7 @@ import { getApiKey, getEffectiveConditions } from '../lib/gemini'
 import { sendChatMessage, type ChatEntry, type ChatTone } from '../lib/chat'
 import type { Conversation } from '../hooks/useChatHistory'
 import { fileToDataUrl, getMaxImages, isImageFile, resizeDataUrl } from '../lib/image-utils'
+import { safeGetItem, safeRemoveItem, safeSetItem } from '../lib/storage'
 import { ChatInput } from './ChatInput'
 import { Lightbox } from './Lightbox'
 import { LoadingDots } from './LoadingDots'
@@ -35,10 +36,10 @@ interface ChatPanelProps {
   onUpdateSettings: (id: string, settings: { tone?: ChatTone; diagnostic?: boolean }) => void
   onClearChat: () => void
   onToggleSidebar: () => void
-  storageFull?: boolean
+  storageTrimmed?: boolean
 }
 
-function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpdateSettings, onClearChat, onToggleSidebar, storageFull = false }: ChatPanelProps) {
+function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpdateSettings, onClearChat, onToggleSidebar, storageTrimmed = false }: ChatPanelProps) {
   const { conditions, mode, liveWind } = useTrim()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -74,7 +75,7 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
   useEffect(() => {
     const draftKey = `sailtrim_draft_${activeChat?.id ?? 'new'}`
     try {
-      const raw = localStorage.getItem(draftKey)
+      const raw = safeGetItem(draftKey)
       if (raw) {
         const draft = JSON.parse(raw) as { input: string; images: string[] }
         if (draft.input) setInput(draft.input)
@@ -207,7 +208,7 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
     const imagesToSend = [...pendingImages]
     setPendingImages([])
     try {
-      localStorage.removeItem(`sailtrim_draft_${activeId ?? 'new'}`)
+      safeRemoveItem(`sailtrim_draft_${activeId ?? 'new'}`)
     } catch {
     }
 
@@ -290,9 +291,9 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
     const draftKey = `sailtrim_draft_${activeId ?? 'new'}`
     try {
       if (input.trim() || pendingImages.length > 0) {
-        localStorage.setItem(draftKey, JSON.stringify({ input, images: pendingImages }))
+        safeSetItem(draftKey, JSON.stringify({ input, images: pendingImages }))
       } else {
-        localStorage.removeItem(draftKey)
+        safeRemoveItem(draftKey)
       }
     } catch {
     }
@@ -319,7 +320,7 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
       setCanRetry(false)
       setPendingImages([])
       try {
-        localStorage.removeItem(`sailtrim_draft_${activeId}`)
+        safeRemoveItem(`sailtrim_draft_${activeId}`)
       } catch {
       }
     }
@@ -557,9 +558,9 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
         />
       )}
 
-      {storageFull && (
+      {storageTrimmed && (
         <div className="px-5 py-2 bg-amber-500/10 border-t border-amber-500/20 text-amber-300/90 text-xs">
-          {t('chat.storageFull')}
+          {t('chat.storageTrimmed')}
         </div>
       )}
 

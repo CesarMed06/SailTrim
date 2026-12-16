@@ -1,11 +1,12 @@
 import { getCurrentLanguage } from '../i18n'
 import { BOAT_PROFILE_STORAGE, CREW_CONFIG_STORAGE, NAV_CONFIG_STORAGE } from './constants'
+import { safeGetItem } from './storage'
 
 type Lang = 'es' | 'en'
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = safeGetItem(key)
     return raw ? JSON.parse(raw) : fallback
   } catch { return fallback }
 }

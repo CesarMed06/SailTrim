@@ -4,6 +4,7 @@ import {
   CREW_CONFIG_STORAGE as CREW_KEY,
   NAV_CONFIG_STORAGE as NAV_KEY,
 } from '../lib/constants'
+import { safeGetItem, safeSetItem } from '../lib/storage'
 
 export type RigType = 'sloop' | 'ketch' | 'yawl' | 'cutter' | 'catamaran' | 'schooner' | 'other'
 export type HullMaterial = 'fiberglass' | 'aluminum' | 'steel' | 'wood' | 'carbon' | 'other'
@@ -71,7 +72,7 @@ const EMPTY_CREW: CrewConfig = { count: 2, roles: '', notes: '' }
 
 function load<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = safeGetItem(key)
     return raw ? JSON.parse(raw) : fallback
   } catch {
     return fallback
@@ -80,7 +81,7 @@ function load<T>(key: string, fallback: T): T {
 
 function save(key: string, value: unknown) {
   try {
-    localStorage.setItem(key, JSON.stringify(value))
+    safeSetItem(key, JSON.stringify(value))
   } catch {}
 }
 

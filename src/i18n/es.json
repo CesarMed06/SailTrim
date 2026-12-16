@@ -191,7 +191,7 @@
     "noKeyError": "Configura tu clave de Gemini en el panel de arriba para usar el chat.",
     "apiError": "Error al contactar con el patrón IA",
     "retry": "Reintentar",
-    "storageFull": "El almacenamiento del navegador está lleno: se han borrado los chats más antiguos para guardar el actual. Exporta los que quieras conservar.",
+    "storageTrimmed": "El almacenamiento del navegador estaba lleno: se han borrado los chats más antiguos para guardar el actual. Exporta los que quieras conservar.",
     "waiting": "El patrón está pensando… {{seconds}} s",
     "ok": "Ok",
     "attachImage": "Adjuntar imagen",
@@ -406,6 +406,7 @@
         "licenseLink": "Ver el repositorio en GitHub"
       }
     },
+  "storage": { "warning": "El navegador no está guardando tus datos: al cerrar o recargar la página se perderán los chats, la bitácora, el perfil del barco y los ajustes. Suele pasar en modo privado o con el almacenamiento lleno; exporta lo que quieras conservar.", "saveFailed": "No se pudo guardar: el navegador no permite guardar datos." },
   "glossary": {
     "categories": {
       "vela": "⛵ Vela",

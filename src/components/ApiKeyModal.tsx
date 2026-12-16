@@ -12,6 +12,7 @@ interface ApiKeyModalProps {
 function ApiKeyModal({ open, onClose, onOpenGuide }: ApiKeyModalProps) {
   const [key, setKey] = useState('')
   const [saved, setSaved] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
   const [showKey, setShowKey] = useState(false)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dialogRef = useFocusTrap<HTMLDivElement>(open, 'input')
@@ -20,6 +21,7 @@ function ApiKeyModal({ open, onClose, onOpenGuide }: ApiKeyModalProps) {
   useEffect(() => {
     if (open) {
       setKey(getApiKey())
+      setSaveFailed(false)
       setSaved(false)
     }
   }, [open])
@@ -43,7 +45,11 @@ function ApiKeyModal({ open, onClose, onOpenGuide }: ApiKeyModalProps) {
 
   const handleSave = () => {
     if (!key.trim()) return
-    saveApiKey(key)
+    if (!saveApiKey(key)) {
+      setSaveFailed(true)
+      return
+    }
+    setSaveFailed(false)
     setSaved(true)
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
     timeoutRef.current = setTimeout(() => {
@@ -110,7 +116,10 @@ function ApiKeyModal({ open, onClose, onOpenGuide }: ApiKeyModalProps) {
           <input
             type={showKey ? 'text' : 'password'}
             value={key}
-            onChange={(e) => setKey(e.target.value)}
+            onChange={(e) => {
+              setKey(e.target.value)
+              setSaveFailed(false)
+            }}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
             placeholder={t('apiKeyModal.placeholder')}
             aria-label={t('apiKeyModal.inputLabel')}
@@ -138,6 +147,10 @@ function ApiKeyModal({ open, onClose, onOpenGuide }: ApiKeyModalProps) {
             )}
           </button>
         </div>
+
+        {saveFailed && (
+          <p role="alert" className="mt-3 text-xs text-red-400">{t('storage.saveFailed')}</p>
+        )}
 
         <div className="flex items-center justify-between gap-3 mt-4">
           <div className="flex gap-2">

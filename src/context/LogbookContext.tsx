@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { parseLogbook, trimEntries, type LogDraft, type LogEntry } from '../lib/logbook'
 import { LogbookContext } from './logbook-context'
+import { safeGetItem, safeSetItem } from '../lib/storage'
 
 const STORAGE_KEY = 'sailtrim-logbook'
 
@@ -12,7 +13,7 @@ function generateId(): string {
 
 function loadEntries(): LogEntry[] {
   try {
-    return parseLogbook(localStorage.getItem(STORAGE_KEY))
+    return parseLogbook(safeGetItem(STORAGE_KEY))
   } catch {
     return []
   }
@@ -22,10 +23,7 @@ export function LogbookProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<LogEntry[]>(loadEntries)
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
-    } catch {
-    }
+    safeSetItem(STORAGE_KEY, JSON.stringify(entries))
   }, [entries])
 
   const addEntry = useCallback((draft: LogDraft) => {

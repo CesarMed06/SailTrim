@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFocusTrap } from '../hooks/useFocusTrap'
+import { safeGetItem, safeSetItem } from '../lib/storage'
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[]
@@ -21,7 +22,7 @@ export default function PWAInstallPrompt() {
 
   useEffect(() => {
     if (window.matchMedia('(display-mode: standalone)').matches) return
-    if (localStorage.getItem(DISMISSED_KEY) === 'true') return
+    if (safeGetItem(DISMISSED_KEY) === 'true') return
 
     setIsIOS(/iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase()))
 
@@ -58,7 +59,7 @@ export default function PWAInstallPrompt() {
 
   const handleDismiss = () => {
     setDismissed(true)
-    localStorage.setItem(DISMISSED_KEY, 'true')
+    safeSetItem(DISMISSED_KEY, 'true')
   }
 
   if (!showPrompt || dismissed || (!installEvent && !isIOS)) return null

@@ -2,12 +2,13 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import es from './es.json'
 import en from './en.json'
+import { safeGetItem, safeSetItem } from '../lib/storage'
 
 const LANG_KEY = 'sailtrim-lang'
 
 function getInitialLang(): string {
   try {
-    const stored = localStorage.getItem(LANG_KEY)
+    const stored = safeGetItem(LANG_KEY)
     if (stored === 'en' || stored === 'es') return stored
   } catch {
   }
@@ -41,7 +42,7 @@ syncDocumentLanguage(i18n.language)
 export function switchLanguage(lang: 'es' | 'en') {
   i18n.changeLanguage(lang)
   try {
-    localStorage.setItem(LANG_KEY, lang)
+    safeSetItem(LANG_KEY, lang)
   } catch {
   }
 }

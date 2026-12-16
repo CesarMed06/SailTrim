@@ -1,5 +1,6 @@
 import type { BeaufortForce, BoatType, DouglasScale, ExperienceLevel, TrimConditions, WindAngle } from '../types'
 import { GEMINI_API_KEY_STORAGE } from './constants'
+import { safeGetItem, safeRemoveItem, safeSetItem } from './storage'
 import type { LiveWind, TrimMode } from '../context/trim-context'
 import { toWindAngle } from './wind-utils'
 import i18n, { getCurrentLanguage } from '../i18n'
@@ -49,15 +50,15 @@ export function getEffectiveConditions(
 }
 
 export function getApiKey(): string {
-  return localStorage.getItem(GEMINI_API_KEY_STORAGE) ?? ''
+  return safeGetItem(GEMINI_API_KEY_STORAGE) ?? ''
 }
 
-export function saveApiKey(key: string) {
-  localStorage.setItem(GEMINI_API_KEY_STORAGE, key.trim())
+export function saveApiKey(key: string): boolean {
+  return safeSetItem(GEMINI_API_KEY_STORAGE, key.trim())
 }
 
 export function clearApiKey() {
-  localStorage.removeItem(GEMINI_API_KEY_STORAGE)
+  safeRemoveItem(GEMINI_API_KEY_STORAGE)
 }
 
 function describeConditions(c: EffectiveConditions): string {

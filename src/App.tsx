@@ -16,6 +16,7 @@ import Footer from './components/Footer'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import SEO from './components/SEO'
 import OfflineBanner from './components/OfflineBanner'
+import StorageWarningBanner from './components/StorageWarningBanner'
 import PWAInstallPrompt from './components/PWAInstallPrompt'
 import SWUpdatePrompt from './components/SWUpdatePrompt'
 
@@ -69,6 +70,7 @@ function AppInner() {
       <LanguageSwitcher />
       <SEO />
       {!online && <OfflineBanner />}
+      <StorageWarningBanner />
       <main id="main" tabIndex={-1}>
         <Hero />
         <HowItWorks />

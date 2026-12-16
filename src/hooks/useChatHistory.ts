@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import type { ChatEntry, ChatTone } from '../lib/chat'
+import { markStorageFailure, safeGetItem, safeRemoveItem, safeSetItem } from '../lib/storage'
 
 export interface Conversation {
   id: string
@@ -17,7 +18,7 @@ const ACTIVE_KEY = 'sailtrim-active-chat'
 
 function loadConversations(): Conversation[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = safeGetItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
@@ -62,7 +63,7 @@ function oldestUnpinned(chats: Conversation[]): Conversation | undefined {
 
 function loadActiveId(): string | null {
   try {
-    return localStorage.getItem(ACTIVE_KEY) || null
+    return safeGetItem(ACTIVE_KEY) || null
   } catch {
     return null
   }
@@ -71,9 +72,9 @@ function loadActiveId(): string | null {
 function saveActiveId(id: string | null) {
   try {
     if (id) {
-      localStorage.setItem(ACTIVE_KEY, id)
+      safeSetItem(ACTIVE_KEY, id)
     } else {
-      localStorage.removeItem(ACTIVE_KEY)
+      safeRemoveItem(ACTIVE_KEY)
     }
   } catch {
   }
@@ -93,18 +94,21 @@ function autoTitle(messages: ChatEntry[]): string {
 export function useChatHistory() {
   const [chats, setChats] = useState<Conversation[]>(() => loadConversations())
   const [activeId, setActiveId] = useState<string | null>(() => loadActiveId())
-  const [storageFull, setStorageFull] = useState(false)
+  const [storageTrimmed, setStorageTrimmed] = useState(false)
 
   useEffect(() => {
     let next = trimChats(chats)
     let saved = saveConversations(next)
+    let evicted = false
     while (!saved) {
       const victim = oldestUnpinned(next)
       if (!victim) break
       next = next.filter((c) => c.id !== victim.id)
+      evicted = true
       saved = saveConversations(next)
     }
-    setStorageFull(!saved)
+    if (!saved) markStorageFailure()
+    if (evicted && saved) setStorageTrimmed(true)
     if (next !== chats) setChats(next)
   }, [chats])
 
@@ -223,7 +227,7 @@ export function useChatHistory() {
     activeChat,
     activeId,
     hasAnyChats,
-    storageFull,
+    storageTrimmed,
     createChat,
     updateMessages,
     deleteChat,

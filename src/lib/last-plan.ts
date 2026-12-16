@@ -1,4 +1,5 @@
 import { sanitizeSnapshot, type PlanSnapshot } from './plan-share'
+import { safeGetItem, safeSetItem } from './storage'
 
 export const LAST_PLAN_KEY = 'sailtrim-last-plan'
 
@@ -23,7 +24,7 @@ export function parseStoredPlan(raw: string | null): StoredPlan | null {
 
 export function readLastPlan(): StoredPlan | null {
   try {
-    return parseStoredPlan(localStorage.getItem(LAST_PLAN_KEY))
+    return parseStoredPlan(safeGetItem(LAST_PLAN_KEY))
   } catch {
     return null
   }
@@ -31,7 +32,7 @@ export function readLastPlan(): StoredPlan | null {
 
 export function writeLastPlan(snapshot: PlanSnapshot): void {
   try {
-    localStorage.setItem(LAST_PLAN_KEY, JSON.stringify({ ...snapshot, savedAt: Date.now() }))
+    safeSetItem(LAST_PLAN_KEY, JSON.stringify({ ...snapshot, savedAt: Date.now() }))
   } catch {
   }
 }

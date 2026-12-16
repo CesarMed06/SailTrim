@@ -9,7 +9,7 @@ export default function ChatSection() {
     activeChat,
     activeId,
     hasAnyChats,
-    storageFull,
+    storageTrimmed,
     createChat,
     updateMessages,
     deleteChat,
@@ -50,7 +50,7 @@ export default function ChatSection() {
           }
         }}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
-        storageFull={storageFull}
+        storageTrimmed={storageTrimmed}
       />
     </>
   )

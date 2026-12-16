@@ -11,7 +11,7 @@ vi.mock('../../lib/chat', () => ({
 
 const mockedSend = vi.mocked(sendChatMessage)
 
-function Harness() {
+function Harness({ storageTrimmed = false }: { storageTrimmed?: boolean }) {
   const [messages, setMessages] = useState<ChatEntry[]>([])
   const id = 'chat-test-1'
   return (
@@ -23,6 +23,7 @@ function Harness() {
       onUpdateSettings={() => {}}
       onClearChat={() => setMessages([])}
       onToggleSidebar={() => {}}
+      storageTrimmed={storageTrimmed}
     />
   )
 }
@@ -73,5 +74,14 @@ describe('ChatPanel', () => {
       (_, el) => el?.textContent?.replace(/\s+/g, ' ').trim() === 'Respuesta del patrón',
     )
     expect(assistantNodes.length).toBeGreaterThan(0)
+  })
+
+  it('warns when old chats were removed to save the new one', () => {
+    render(
+      <TrimProvider>
+        <Harness storageTrimmed />
+      </TrimProvider>,
+    )
+    expect(screen.getByText(/se han borrado los chats más antiguos/i)).toBeInTheDocument()
   })
 })
