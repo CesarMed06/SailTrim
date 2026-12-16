@@ -79,6 +79,13 @@ export function parseTrimPlan(raw: string): StructuredTrimPlan | null {
   return empty ? null : plan
 }
 
+export function formatTrimPlan(raw: string): string {
+  const { markdown, plan } = splitTrimPlan(raw)
+  if (!plan) return markdown
+  const json = `\`\`\`json\n${JSON.stringify(plan, null, 2)}\n\`\`\``
+  return markdown ? `${markdown}\n\n${json}` : json
+}
+
 export function splitTrimPlan(raw: string): { markdown: string; plan: StructuredTrimPlan | null } {
   const start = markerStart(raw)
   if (start === -1) return { markdown: raw.trim(), plan: null }

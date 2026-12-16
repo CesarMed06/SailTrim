@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useLogbook } from '../context/logbook-context'
 import { logbookToText } from '../lib/logbook'
 import { MarkdownText } from './MarkdownText'
+import { PlanSettings } from './PlanSettings'
+import { splitTrimPlan } from '../lib/trim-plan'
 
 export default function Logbook() {
   const { entries, setNote, removeEntry, clearAll } = useLogbook()
@@ -90,6 +92,7 @@ export default function Logbook() {
             <ul className="space-y-3">
               {sorted.map((entry) => {
                 const open = openId === entry.id
+                const savedPlan = open ? splitTrimPlan(entry.plan) : null
                 const seaText =
                   entry.seaState === undefined ? null : t(`douglas.${entry.seaState}.label`)
                 const details = [
@@ -180,9 +183,10 @@ export default function Logbook() {
                       )}
                     </div>
 
-                    {open && (
+                    {open && savedPlan && (
                       <div className="mt-4 rounded-xl border border-ocean-800/40 bg-ocean-950/60 p-4">
-                        <MarkdownText text={entry.plan} variant="panel" />
+                        {savedPlan.plan && <PlanSettings plan={savedPlan.plan} className="mb-4" />}
+                        <MarkdownText text={savedPlan.markdown} variant="panel" />
                       </div>
                     )}
                   </li>

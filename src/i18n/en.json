@@ -99,6 +99,15 @@
     "errorCheckKey": "Check your API key or internet connection and try again.",
     "retry": "Retry",
     "planTitle": "Trim plan",
+    "keySettings": "Key settings",
+    "structuredPlan": "structured plan",
+    "planGroups": {
+      "mainsail": "Mainsail",
+      "headsail": "Headsail",
+      "rigging": "Rigging",
+      "crew": "Crew",
+      "safety": "Safety"
+    },
     "updating": "updating…",
     "writing": "writing the plan…",
     "waiting": "The skipper is thinking… {{seconds}}s",

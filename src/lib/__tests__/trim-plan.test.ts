@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TRIM_PLAN_MARKER, parseTrimPlan, splitTrimPlan } from '../trim-plan'
+import { TRIM_PLAN_MARKER, formatTrimPlan, parseTrimPlan, splitTrimPlan } from '../trim-plan'
 
 const plan = {
   summary: 'Force 4 close reach with full sail',
@@ -60,5 +60,20 @@ describe('parseTrimPlan', () => {
     expect(parsed?.mainsail).toHaveLength(1)
     expect(parsed?.safety).toEqual(['Reef early'])
     expect(parseTrimPlan('{}')).toBeNull()
+  })
+})
+
+describe('formatTrimPlan', () => {
+  it('writes the markdown and a pretty JSON block', () => {
+    const raw = `## Summary\n\nSteady breeze.\n\n${TRIM_PLAN_MARKER}\n${JSON.stringify(plan)}`
+    const formatted = formatTrimPlan(raw)
+
+    expect(formatted.startsWith('## Summary\n\nSteady breeze.\n\n```json\n')).toBe(true)
+    const json = formatted.slice(formatted.indexOf('```json\n') + 8, formatted.lastIndexOf('\n```'))
+    expect(JSON.parse(json)).toEqual(plan)
+  })
+
+  it('returns only the markdown when there is no structured plan', () => {
+    expect(formatTrimPlan('## Summary\n\nSteady breeze.')).toBe('## Summary\n\nSteady breeze.')
   })
 })

@@ -437,4 +437,22 @@ describe('TrimAnalyzer', () => {
     })
     expect(await screen.findByText('✓ Enlace copiado')).toBeInTheDocument()
   })
+
+  it('copies the plan with its key settings as a JSON block', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    renderAnalyzer()
+    fireEvent.click(screen.getByRole('button', { name: /Analizar trimado/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar' }))
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const text = String(writeText.mock.calls[0]?.[0] ?? '')
+    expect(text).toContain('Cazar el **pajarín**')
+    expect(text).toContain('```json')
+    expect(text).not.toContain('TRIM_PLAN_JSON')
+    const json = text.slice(text.indexOf('```json\n') + 8, text.lastIndexOf('\n```'))
+    const parsed = JSON.parse(json) as { summary: string; mainsail: { item: string }[] }
+    expect(parsed.summary.length).toBeGreaterThan(0)
+    expect(parsed.mainsail[0]?.item).toBe('Pajarín')
+  })
 })

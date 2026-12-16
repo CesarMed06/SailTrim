@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getSamplePlan } from '../samplePlan'
+import { splitTrimPlan } from '../../lib/trim-plan'
 
 const HEADINGS = ['## 📋', '## ⛵', '## 🔺', '## 🏗️', '## 👥', '## ⚠️']
 
@@ -28,5 +29,14 @@ describe('getSamplePlan', () => {
 
   it('falls back to Spanish for any other language', () => {
     expect(getSamplePlan('fr')).toBe(getSamplePlan('es'))
+  })
+
+  it('carries a valid structured plan after the markdown', () => {
+    for (const lang of ['es', 'en']) {
+      const { markdown, plan } = splitTrimPlan(getSamplePlan(lang))
+      expect(markdown).not.toContain('TRIM_PLAN_JSON')
+      expect(plan?.mainsail.length).toBeGreaterThan(0)
+      expect(plan?.safety.length).toBeGreaterThan(0)
+    }
   })
 })
