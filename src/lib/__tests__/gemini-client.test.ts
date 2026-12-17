@@ -108,6 +108,15 @@ describe('generateContentStream', () => {
 })
 
 describe('generateContent', () => {
+  it('starts with the lite model so the answer does not wait for the heavier ones', async () => {
+    const mock = useFetch(vi.fn().mockResolvedValue(answer('plan')))
+
+    await generateContent({ apiKey: 'k', body: {} })
+
+    expect(GEMINI_MODELS[0]).toBe('gemini-3.5-flash-lite')
+    expect(String(mock.mock.calls[0]?.[0])).toContain('/models/gemini-3.5-flash-lite:generateContent')
+  })
+
   it('sends the key in the x-goog-api-key header and never in the URL', async () => {
     const mock = useFetch(vi.fn().mockResolvedValue(answer('plan')))
 
@@ -202,10 +211,27 @@ describe('generateContent', () => {
     expect(mock).toHaveBeenCalledTimes(2)
   })
 
-  it('maps an aborted request to a timeout', async () => {
-    useFetch(vi.fn().mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+  it('retries once after every model times out before answering', async () => {
+    const mock = useFetch(
+      vi
+        .fn()
+        .mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        .mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        .mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        .mockResolvedValueOnce(answer('second chance')),
+    )
 
-    await expect(generateContent({ apiKey: 'k', body: {} })).rejects.toMatchObject({ code: 'timeout' })
+    await expect(generateContent({ apiKey: 'k', body: {}, retryDelayMs: 0 })).resolves.toBe('second chance')
+    expect(mock).toHaveBeenCalledTimes(GEMINI_MODELS.length + 1)
+  })
+
+  it('reports a timeout once every model has stalled in both attempts', async () => {
+    const mock = useFetch(vi.fn().mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+
+    await expect(generateContent({ apiKey: 'k', body: {}, retryDelayMs: 0 })).rejects.toMatchObject({
+      code: 'timeout',
+    })
+    expect(mock).toHaveBeenCalledTimes(GEMINI_MODELS.length * 2)
   })
 })
 
@@ -226,13 +252,31 @@ describe('generateContentStream timeouts', () => {
     expect(mock).toHaveBeenCalledTimes(2)
   })
 
-  it('reports a timeout only once every model stalls before any text', async () => {
+  it('retries once when every model stalls before any text', async () => {
+    const mock = useFetch(
+      vi
+        .fn()
+        .mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        .mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        .mockRejectedValueOnce(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        .mockResolvedValueOnce(
+          sseResponse(['data: {"candidates":[{"content":{"parts":[{"text":"## Resumen"}]}}]}\n\n']),
+        ),
+    )
+
+    await expect(
+      generateContentStream({ apiKey: 'k', body: {}, retryDelayMs: 0, onText: () => {} }),
+    ).resolves.toBe('## Resumen')
+    expect(mock).toHaveBeenCalledTimes(GEMINI_MODELS.length + 1)
+  })
+
+  it('reports a timeout only after every model stalls in both attempts', async () => {
     const mock = useFetch(vi.fn().mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' })))
 
-    await expect(generateContentStream({ apiKey: 'k', body: {}, onText: () => {} })).rejects.toMatchObject({
-      code: 'timeout',
-    })
-    expect(mock).toHaveBeenCalledTimes(GEMINI_MODELS.length)
+    await expect(
+      generateContentStream({ apiKey: 'k', body: {}, retryDelayMs: 0, onText: () => {} }),
+    ).rejects.toMatchObject({ code: 'timeout' })
+    expect(mock).toHaveBeenCalledTimes(GEMINI_MODELS.length * 2)
   })
 })
 
