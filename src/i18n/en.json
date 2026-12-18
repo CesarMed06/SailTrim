@@ -192,6 +192,7 @@
     "apiError": "Error contacting the AI skipper",
     "retry": "Retry",
     "storageTrimmed": "Browser storage was full: the oldest chats were removed to save the current one. Export the ones you want to keep.",
+    "limitsTrimmed": "History limit reached: the oldest messages, images or chats were removed to make room. Export anything you want to keep.",
     "waiting": "The skipper is thinking… {{seconds}}s",
     "ok": "Ok",
     "attachImage": "Attach image",

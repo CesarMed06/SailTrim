@@ -5,7 +5,7 @@ import { getApiKey, getEffectiveConditions } from '../lib/gemini'
 import { sendChatMessage, type ChatEntry, type ChatTone } from '../lib/chat'
 import type { Conversation } from '../hooks/useChatHistory'
 import { fileToDataUrl, getMaxImages, isImageFile, resizeDataUrl } from '../lib/image-utils'
-import { safeGetItem, safeRemoveItem, safeSetItem } from '../lib/storage'
+import { loadDraft, MAX_MESSAGE_CHARS, removeDraft, saveDraft } from '../lib/drafts'
 import { ChatInput } from './ChatInput'
 import { Lightbox } from './Lightbox'
 import { LoadingDots } from './LoadingDots'
@@ -37,9 +37,10 @@ interface ChatPanelProps {
   onClearChat: () => void
   onToggleSidebar: () => void
   storageTrimmed?: boolean
+  limitsTrimmed?: boolean
 }
 
-function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpdateSettings, onClearChat, onToggleSidebar, storageTrimmed = false }: ChatPanelProps) {
+function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpdateSettings, onClearChat, onToggleSidebar, storageTrimmed = false, limitsTrimmed = false }: ChatPanelProps) {
   const { conditions, mode, liveWind } = useTrim()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -73,21 +74,10 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
   }, [activeChat])
 
   useEffect(() => {
-    const draftKey = `sailtrim_draft_${activeChat?.id ?? 'new'}`
-    try {
-      const raw = safeGetItem(draftKey)
-      if (raw) {
-        const draft = JSON.parse(raw) as { input: string; images: string[] }
-        if (draft.input) setInput(draft.input)
-        if (draft.images?.length) setPendingImages(draft.images)
-        skipSave.current = true
-      } else {
-        setInput('')
-        setPendingImages([])
-      }
-    } catch {
-      setPendingImages([])
-    }
+    const draft = loadDraft(activeChat?.id ?? null)
+    skipSave.current = true
+    setInput(draft?.input ?? '')
+    setPendingImages(draft?.images ?? [])
   }, [activeChat?.id])
 
   const prevSettingsRef = useRef({ tone, diagnostic })
@@ -193,7 +183,7 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
   }, [handleFiles])
 
   const send = useCallback(async () => {
-    const text = input.trim()
+    const text = input.trim().slice(0, MAX_MESSAGE_CHARS)
     if ((!text && pendingImages.length === 0) || loading) return
 
     const apiKey = getApiKey()
@@ -207,10 +197,7 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
     setSuggestions([])
     const imagesToSend = [...pendingImages]
     setPendingImages([])
-    try {
-      safeRemoveItem(`sailtrim_draft_${activeId ?? 'new'}`)
-    } catch {
-    }
+    removeDraft(activeId)
 
     let chatId = activeId
     if (!chatId) {
@@ -288,15 +275,7 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
       skipSave.current = false
       return
     }
-    const draftKey = `sailtrim_draft_${activeId ?? 'new'}`
-    try {
-      if (input.trim() || pendingImages.length > 0) {
-        safeSetItem(draftKey, JSON.stringify({ input, images: pendingImages }))
-      } else {
-        safeRemoveItem(draftKey)
-      }
-    } catch {
-    }
+    saveDraft(activeId, input, pendingImages)
   }, [input, pendingImages, activeId])
 
   const stripMarkdown = useCallback((text: string) => {
@@ -319,10 +298,7 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
       setError('')
       setCanRetry(false)
       setPendingImages([])
-      try {
-        safeRemoveItem(`sailtrim_draft_${activeId}`)
-      } catch {
-      }
+      removeDraft(activeId)
     }
   }, [activeId, onClearChat])
 
@@ -561,6 +537,12 @@ function ChatPanel({ activeChat, activeId, onCreateChat, onUpdateMessages, onUpd
       {storageTrimmed && (
         <div className="px-5 py-2 bg-amber-500/10 border-t border-amber-500/20 text-amber-300/90 text-xs">
           {t('chat.storageTrimmed')}
+        </div>
+      )}
+
+      {limitsTrimmed && (
+        <div className="px-5 py-2 bg-amber-500/10 border-t border-amber-500/20 text-amber-300/90 text-xs">
+          {t('chat.limitsTrimmed')}
         </div>
       )}
 

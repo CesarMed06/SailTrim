@@ -1,17 +1,17 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import type { ChatEntry, ChatTone } from '../lib/chat'
 import { markStorageFailure, safeGetItem, safeRemoveItem, safeSetItem } from '../lib/storage'
+import { enforceHistoryLimits, type Conversation } from '../lib/chat-limits'
+import { pruneDrafts } from '../lib/drafts'
 
-export interface Conversation {
-  id: string
-  title: string
-  messages: ChatEntry[]
-  tone: ChatTone
-  diagnostic: boolean
-  createdAt: number
-  updatedAt: number
-  pinned: boolean
-}
+export type { Conversation } from '../lib/chat-limits'
+export {
+  MAX_CHATS,
+  MAX_HISTORY_BYTES,
+  MAX_MESSAGES_PER_CHAT,
+  enforceHistoryLimits,
+  trimChats,
+} from '../lib/chat-limits'
 
 const STORAGE_KEY = 'sailtrim-chats'
 const ACTIVE_KEY = 'sailtrim-active-chat'
@@ -34,8 +34,6 @@ function loadConversations(): Conversation[] {
   }
 }
 
-export const MAX_CHATS = 40
-
 function saveConversations(chats: Conversation[]): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(chats))
@@ -43,16 +41,6 @@ function saveConversations(chats: Conversation[]): boolean {
   } catch {
     return false
   }
-}
-
-export function trimChats(chats: Conversation[]): Conversation[] {
-  if (chats.length <= MAX_CHATS) return chats
-  const pinned = chats.filter((c) => c.pinned)
-  const rest = chats
-    .filter((c) => !c.pinned)
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-  const keep = new Set([...pinned, ...rest].slice(0, MAX_CHATS).map((c) => c.id))
-  return chats.filter((c) => keep.has(c.id))
 }
 
 function oldestUnpinned(chats: Conversation[]): Conversation | undefined {
@@ -95,9 +83,11 @@ export function useChatHistory() {
   const [chats, setChats] = useState<Conversation[]>(() => loadConversations())
   const [activeId, setActiveId] = useState<string | null>(() => loadActiveId())
   const [storageTrimmed, setStorageTrimmed] = useState(false)
+  const [limitsTrimmed, setLimitsTrimmed] = useState(false)
 
   useEffect(() => {
-    let next = trimChats(chats)
+    const limited = enforceHistoryLimits(chats, activeId)
+    let next = limited.chats
     let saved = saveConversations(next)
     let evicted = false
     while (!saved) {
@@ -109,8 +99,15 @@ export function useChatHistory() {
     }
     if (!saved) markStorageFailure()
     if (evicted && saved) setStorageTrimmed(true)
+    if (
+      saved &&
+      (limited.droppedChats > 0 || limited.droppedMessages > 0 || limited.droppedImages > 0)
+    ) {
+      setLimitsTrimmed(true)
+    }
+    pruneDrafts({ allowedIds: ['new', ...next.map((c) => c.id)] })
     if (next !== chats) setChats(next)
-  }, [chats])
+  }, [chats, activeId])
 
   useEffect(() => {
     saveActiveId(activeId)
@@ -228,6 +225,7 @@ export function useChatHistory() {
     activeId,
     hasAnyChats,
     storageTrimmed,
+    limitsTrimmed,
     createChat,
     updateMessages,
     deleteChat,

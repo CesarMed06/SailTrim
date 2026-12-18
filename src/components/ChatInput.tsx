@@ -1,5 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MAX_MESSAGE_CHARS } from '../lib/drafts'
 import { ImageThumbnail } from './ImageThumbnail'
 
 interface ChatInputProps {
@@ -62,6 +63,7 @@ export function ChatInput({
           placeholder={pendingImages.length > 0 ? t('chat.imagePlaceholder') : placeholder}
           aria-label={t('chat.inputLabel')}
           rows={2}
+          maxLength={MAX_MESSAGE_CHARS}
           disabled={loading}
           className="flex-1 resize-none bg-ocean-950/60 border border-ocean-800/30 focus:border-cyan-500/40 rounded-xl px-4 py-2.5 text-sm text-sail-200 placeholder-sail-700 disabled:opacity-50 transition-all"
         />

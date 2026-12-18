@@ -192,6 +192,7 @@
     "apiError": "Error al contactar con el patrón IA",
     "retry": "Reintentar",
     "storageTrimmed": "El almacenamiento del navegador estaba lleno: se han borrado los chats más antiguos para guardar el actual. Exporta los que quieras conservar.",
+    "limitsTrimmed": "Se alcanzó el límite del historial: se han quitado los mensajes, imágenes o chats más antiguos para hacer sitio. Exporta lo que quieras conservar.",
     "waiting": "El patrón está pensando… {{seconds}} s",
     "ok": "Ok",
     "attachImage": "Adjuntar imagen",
