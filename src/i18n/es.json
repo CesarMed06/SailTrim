@@ -158,6 +158,11 @@
     "confirmClear": "¿Borrar todo?",
     "cancel": "Cancelar",
     "copyAll": "Copiar todo",
+    "exportMarkdown": "Descargar Markdown",
+    "exportJson": "Descargar JSON",
+    "exportedOn": "Exportada el {{date}}",
+    "summary": "Resumen",
+    "mode": "Modo",
     "modes": {
       "manual": "Manual",
       "demo": "Demo",

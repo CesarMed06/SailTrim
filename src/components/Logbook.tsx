@@ -1,10 +1,27 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLogbook } from '../context/logbook-context'
-import { logbookToText } from '../lib/logbook'
+import { logbookToJson, logbookToMarkdown, logbookToText, type LogbookLabels } from '../lib/logbook'
 import { MarkdownText } from './MarkdownText'
 import { PlanSettings } from './PlanSettings'
 import { splitTrimPlan } from '../lib/trim-plan'
+
+function fileStamp(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+function downloadFile(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 
 export default function Logbook() {
   const { entries, setNote, removeEntry, clearAll } = useLogbook()
@@ -22,6 +39,47 @@ export default function Logbook() {
       await navigator.clipboard.writeText(logbookToText(sorted, locale))
     } catch {
     }
+  }
+
+  const labels: LogbookLabels = {
+    title: t('logbook.title'),
+    exported: (date) => t('logbook.exportedOn', { date }),
+    boat: t('dashboard.barco'),
+    angle: t('dashboard.angulo'),
+    wind: t('dashboard.viento'),
+    sea: t('dashboard.mar'),
+    level: t('dashboard.nivel'),
+    mode: t('logbook.mode'),
+    summary: t('logbook.summary'),
+    notes: t('logbook.note'),
+    boatType: (boatType) => t(`boatTypes.${boatType}`),
+    experience: (level) => t(`experience.${level}`),
+    windAngle: (windAngle) => t(`windAngles.${windAngle}.short`),
+    modeLabel: (mode) => t(`logbook.modes.${mode}`),
+    seaState: (seaState) => t(`douglas.${seaState}.label`),
+    planGroups: {
+      mainsail: t('trimAnalyzer.planGroups.mainsail'),
+      headsail: t('trimAnalyzer.planGroups.headsail'),
+      rigging: t('trimAnalyzer.planGroups.rigging'),
+      crew: t('trimAnalyzer.planGroups.crew'),
+      safety: t('trimAnalyzer.planGroups.safety'),
+    },
+  }
+
+  const exportMarkdown = () => {
+    downloadFile(
+      `sailtrim-logbook-${fileStamp()}.md`,
+      logbookToMarkdown(sorted, locale, labels),
+      'text/markdown;charset=utf-8',
+    )
+  }
+
+  const exportJson = () => {
+    downloadFile(
+      `sailtrim-logbook-${fileStamp()}.json`,
+      logbookToJson(sorted),
+      'application/json;charset=utf-8',
+    )
   }
 
   return (
@@ -45,17 +103,31 @@ export default function Logbook() {
           </div>
         ) : (
           <>
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-medium uppercase tracking-wider text-sail-600">
                 {t('logbook.count', { count: sorted.length })}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={copyAll}
                   className="rounded-xl border border-ocean-700/40 px-3 py-1.5 text-xs font-medium text-sail-500 transition-colors hover:border-ocean-600/60 hover:text-sail-300"
                 >
                   {t('logbook.copyAll')}
+                </button>
+                <button
+                  type="button"
+                  onClick={exportMarkdown}
+                  className="rounded-xl border border-ocean-700/40 px-3 py-1.5 text-xs font-medium text-sail-500 transition-colors hover:border-ocean-600/60 hover:text-sail-300"
+                >
+                  {t('logbook.exportMarkdown')}
+                </button>
+                <button
+                  type="button"
+                  onClick={exportJson}
+                  className="rounded-xl border border-ocean-700/40 px-3 py-1.5 text-xs font-medium text-sail-500 transition-colors hover:border-ocean-600/60 hover:text-sail-300"
+                >
+                  {t('logbook.exportJson')}
                 </button>
                 {confirmClear ? (
                   <span className="flex items-center gap-1">
