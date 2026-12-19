@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildHistoryMessages, HISTORY_WINDOW, IMAGES_WINDOW, type ChatEntry } from '../chat'
+import { MAX_IMAGE_BYTES } from '../image-utils'
 
 const user = (content: string, images?: string[]): ChatEntry => ({ role: 'user', content, images })
 const bot = (content: string): ChatEntry => ({ role: 'assistant', content })
@@ -35,5 +36,29 @@ describe('buildHistoryMessages', () => {
     const withImages = messages.filter((m) => m.parts.some((p) => 'inlineData' in p))
     expect(withImages).toHaveLength(IMAGES_WINDOW)
     expect(messages.at(-1)?.parts.filter((p) => 'inlineData' in p)).toHaveLength(1)
+  })
+
+  it('drops images that are not valid data URLs', () => {
+    const messages = buildHistoryMessages([
+      user('foto', ['https://example.com/photo.jpg', 'data:image/gif;base64,AAAA', photo(1)]),
+    ])
+    const inline = messages[0]?.parts.filter((p) => 'inlineData' in p) ?? []
+    expect(inline).toHaveLength(1)
+    expect(messages[0]?.parts.at(-1)).toEqual({ text: 'foto' })
+  })
+
+  it('drops images heavier than the size limit but keeps the text', () => {
+    const payload = 'A'.repeat(Math.ceil(((MAX_IMAGE_BYTES + 3) * 4) / 3))
+    const heavy = `data:image/jpeg;base64,${payload}`
+    const messages = buildHistoryMessages([user('foto grande', [heavy])])
+    expect(messages[0]?.parts.some((p) => 'inlineData' in p)).toBe(false)
+    expect(messages[0]?.parts).toEqual([{ text: 'foto grande' }])
+  })
+
+  it('sends at most three images from one message', () => {
+    const messages = buildHistoryMessages([
+      user('fotos', [photo(1), photo(2), photo(3), photo(4), photo(5)]),
+    ])
+    expect(messages[0]?.parts.filter((p) => 'inlineData' in p)).toHaveLength(3)
   })
 })

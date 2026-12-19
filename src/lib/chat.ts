@@ -3,6 +3,7 @@ import type { EffectiveConditions } from './gemini'
 import i18n, { getCurrentLanguage } from '../i18n'
 import { generateContent, generateContentStream } from './gemini-client'
 import { buildBoatContext } from './boat-context'
+import { dataUrlBytes, getMaxImages, isValidDataUrl, MAX_IMAGE_BYTES } from './image-utils'
 
 export interface ChatEntry {
   role: 'user' | 'assistant'
@@ -191,7 +192,10 @@ export function buildHistoryMessages(history: ChatEntry[]): { role: string; part
     const role = msg.role === 'user' ? 'user' : 'model'
     const parts: ChatPart[] = []
     if (msg.images && msg.images.length > 0 && msg.role === 'user') {
-      for (const dataUrl of msg.images) {
+      const usable = msg.images
+        .filter((dataUrl) => isValidDataUrl(dataUrl) && dataUrlBytes(dataUrl) <= MAX_IMAGE_BYTES)
+        .slice(0, getMaxImages())
+      for (const dataUrl of usable) {
         const mime = dataUrl.match(/^data:(image\/\w+);/)?.at(1) ?? 'image/jpeg'
         const base64 = dataUrl.split(',')[1] ?? ''
         if (base64) {
