@@ -243,7 +243,7 @@ export default function ChatSidebar({
               </button>
 
               {chat.id !== editingId && (
-                <div className="hidden group-hover:flex absolute bottom-1.5 right-2 items-center gap-0.5 bg-ocean-950/90 rounded-lg px-1 py-0.5 border border-ocean-800/30">
+                <div className="mx-2 mb-1.5 mt-0.5 flex items-center justify-end gap-0.5 [@media(hover:hover)]:absolute [@media(hover:hover)]:bottom-1.5 [@media(hover:hover)]:right-2 [@media(hover:hover)]:m-0 [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:flex [@media(hover:hover)]:group-focus-within:flex [@media(hover:hover)]:rounded-lg [@media(hover:hover)]:border [@media(hover:hover)]:border-ocean-800/30 [@media(hover:hover)]:bg-ocean-950/90 [@media(hover:hover)]:px-1 [@media(hover:hover)]:py-0.5">
                   {confirmDelete === chat.id ? (
                     <>
                       <button
@@ -252,7 +252,7 @@ export default function ChatSidebar({
                           onDelete(chat.id)
                           setConfirmDelete(null)
                         }}
-                        className="p-1 text-green-400 hover:text-green-300 transition-colors"
+                        className="p-1.5 [@media(hover:hover)]:p-1 text-green-400 hover:text-green-300 transition-colors"
                         aria-label={t('sidebar.confirmDelete')}
                         title={t('sidebar.confirmDelete')}
                       >
@@ -265,7 +265,7 @@ export default function ChatSidebar({
                           e.stopPropagation()
                           setConfirmDelete(null)
                         }}
-                        className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                        className="p-1.5 [@media(hover:hover)]:p-1 text-red-400 hover:text-red-300 transition-colors"
                         aria-label={t('sidebar.cancelDelete')}
                         title={t('sidebar.cancelDelete')}
                       >
@@ -282,7 +282,7 @@ export default function ChatSidebar({
                           e.stopPropagation()
                           handleExport(chat.id)
                         }}
-                        className="p-1 text-sail-500 hover:text-cyan-400 transition-colors"
+                        className="p-1.5 [@media(hover:hover)]:p-1 text-sail-500 hover:text-cyan-400 transition-colors"
                         aria-label={copiedId === chat.id ? t('sidebar.copied') : t('sidebar.export')}
                         title={copiedId === chat.id ? t('sidebar.copied') : t('sidebar.export')}
                       >
@@ -302,7 +302,7 @@ export default function ChatSidebar({
                           e.stopPropagation()
                           onPin(chat.id)
                         }}
-                        className={`p-1 transition-colors ${chat.pinned ? 'text-amber-400' : 'text-sail-500 hover:text-amber-400'}`}
+                        className={`p-1.5 [@media(hover:hover)]:p-1 transition-colors ${chat.pinned ? 'text-amber-400' : 'text-sail-500 hover:text-amber-400'}`}
                         aria-label={chat.pinned ? t('sidebar.unpin') : t('sidebar.pin')}
                         title={chat.pinned ? t('sidebar.unpin') : t('sidebar.pin')}
                       >
@@ -315,7 +315,7 @@ export default function ChatSidebar({
                           e.stopPropagation()
                           handleRenameStart(chat.id, chat.title)
                         }}
-                        className="p-1 text-sail-500 hover:text-cyan-400 transition-colors"
+                        className="p-1.5 [@media(hover:hover)]:p-1 text-sail-500 hover:text-cyan-400 transition-colors"
                         aria-label={t('sidebar.rename')}
                         title={t('sidebar.rename')}
                       >
@@ -329,7 +329,7 @@ export default function ChatSidebar({
                           e.stopPropagation()
                           setConfirmDelete(chat.id)
                         }}
-                        className="p-1 text-sail-500 hover:text-red-400 transition-colors"
+                        className="p-1.5 [@media(hover:hover)]:p-1 text-sail-500 hover:text-red-400 transition-colors"
                         aria-label={t('sidebar.delete')}
                         title={t('sidebar.delete')}
                       >

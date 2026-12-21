@@ -16,6 +16,7 @@ const CHAT: Conversation = {
 
 function renderSidebar(isOpen: boolean) {
   const onClose = vi.fn()
+  const onDelete = vi.fn()
   const view = render(
     <ChatSidebar
       isOpen={isOpen}
@@ -25,13 +26,13 @@ function renderSidebar(isOpen: boolean) {
       hasAnyChats
       onCreate={vi.fn()}
       onSelect={vi.fn()}
-      onDelete={vi.fn()}
+      onDelete={onDelete}
       onPin={vi.fn()}
       onRename={vi.fn()}
       onExport={() => null}
     />,
   )
-  return { ...view, onClose }
+  return { ...view, onClose, onDelete }
 }
 
 describe('ChatSidebar', () => {
@@ -68,5 +69,34 @@ describe('ChatSidebar', () => {
     expect(screen.getByRole('button', { name: 'Fijar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Renombrar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
+  })
+
+  it('keeps the row actions visible without hover so touch screens can use them', () => {
+    renderSidebar(true)
+
+    const actions = screen.getByRole('button', { name: 'Eliminar' }).parentElement
+    expect(actions).toHaveClass('flex')
+    expect(actions).not.toHaveClass('hidden')
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toHaveClass('p-1.5')
+  })
+
+  it('only hides the row actions behind hover on devices that can hover', () => {
+    renderSidebar(true)
+
+    const actions = screen.getByRole('button', { name: 'Renombrar' }).parentElement
+    expect(actions).toHaveClass('[@media(hover:hover)]:hidden')
+    expect(actions).toHaveClass('[@media(hover:hover)]:group-hover:flex')
+    expect(actions).toHaveClass('[@media(hover:hover)]:group-focus-within:flex')
+    expect(actions).toHaveClass('[@media(hover:hover)]:absolute')
+  })
+
+  it('asks for confirmation and deletes a chat from the row actions', () => {
+    const { onDelete } = renderSidebar(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+    expect(onDelete).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(onDelete).toHaveBeenCalledWith('chat-1')
   })
 })
