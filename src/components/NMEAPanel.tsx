@@ -4,6 +4,8 @@ import { useNmeaConnection } from '../hooks/useNmeaConnection'
 import { processFeedBuffer, generateFakeNmeaSentence, generateFakeSignalKDelta } from '../lib/nmea-parser'
 import { useTrim } from '../context/trim-context'
 import type { ParsedWind, NmeaFeedLine } from '../types'
+import { useWindHistory } from '../hooks/useWindHistory'
+import WindHistoryChart from './WindHistoryChart'
 
 const SIM_INTERVAL_MS = 1500
 
@@ -72,6 +74,7 @@ function NMEAPanel() {
   }
 
   const displayWind = isConnected ? latestWind : isSimulating ? simLatestWind : null
+  const history = useWindHistory(displayWind, isConnected || isSimulating)
   const displayFeed = isConnected ? feedLines : isSimulating ? simFeedLines : []
   const showInstruments = displayWind !== null
   const showFeed = displayFeed.length > 0
@@ -374,6 +377,10 @@ function NMEAPanel() {
                 </div>
               </div>
             </div>
+          )}
+
+          {showInstruments && history.length > 0 && (
+            <WindHistoryChart samples={history} className="mb-6" />
           )}
 
           {!showInstruments && !error && (

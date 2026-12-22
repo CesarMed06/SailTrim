@@ -276,6 +276,17 @@
       "veering": "Veering"
     }
   },
+  "windHistory": {
+    "title": "Wind history",
+    "average": "Avg {{value}} kn",
+    "max": "Max {{value}} kn",
+    "window": "last {{seconds}} s",
+    "speedLegend": "Speed (kn)",
+    "directionLegend": "Direction (°)",
+    "now": "now",
+    "empty": "No data yet. Start the simulation or connect the boat to see the wind chart.",
+    "ariaLabel": "Wind chart: average {{average}} knots, maximum {{max}} knots over {{seconds}} s"
+  },
   "aiErrors": {
     "auth": "Your Gemini key is invalid or lacks permission. Check it in the settings panel.",
     "rateLimit": "You have reached the Gemini rate limit. Wait a minute and try again.",

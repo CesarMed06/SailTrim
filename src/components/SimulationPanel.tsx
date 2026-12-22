@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { SimulatedWind } from '../hooks/useWindSimulation'
+import { useWindHistory } from '../hooks/useWindHistory'
+import WindHistoryChart from './WindHistoryChart'
 
 interface SimulationPanelProps {
   isRunning: boolean
@@ -9,6 +11,7 @@ interface SimulationPanelProps {
 
 function SimulationPanel({ isRunning, wind, onToggle }: SimulationPanelProps) {
   const { t } = useTranslation()
+  const history = useWindHistory(wind, isRunning)
   const beaufortInfo = t(`beaufort.${wind.force}`, { returnObjects: true }) as { label: string; description: string; windSpeed: string; seaState: string }
   const needleRotation = wind.direction
   const trendIcons: Record<SimulatedWind['trend'], string> = {
@@ -232,6 +235,8 @@ function SimulationPanel({ isRunning, wind, onToggle }: SimulationPanelProps) {
               </div>
             </div>
           </div>
+
+          <WindHistoryChart samples={history} className="mt-6" />
 
           <div className="mt-6 pt-6 border-t border-ocean-800/20">
             <div className="flex items-center gap-3 text-sail-600 text-sm">

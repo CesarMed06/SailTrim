@@ -276,6 +276,17 @@
       "veering": "Rolando derecha"
     }
   },
+  "windHistory": {
+    "title": "Historial de viento",
+    "average": "Media {{value}} kn",
+    "max": "Máx {{value}} kn",
+    "window": "últimos {{seconds}} s",
+    "speedLegend": "Velocidad (kn)",
+    "directionLegend": "Dirección (°)",
+    "now": "ahora",
+    "empty": "Aún no hay datos. Inicia la simulación o conecta el barco para ver la gráfica del viento.",
+    "ariaLabel": "Gráfica del viento: media {{average}} nudos, máxima {{max}} nudos en {{seconds}} s"
+  },
   "aiErrors": {
     "auth": "Tu clave de Gemini no es válida o no tiene permiso. Revísala en el panel de configuración.",
     "rateLimit": "Has alcanzado el límite de consultas de Gemini. Espera un minuto y reinténtalo.",
