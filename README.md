@@ -5,7 +5,7 @@ An AI sail-trim assistant: it turns boat type, wind strength and angle, sea stat
 [Live demo](https://sail-trim.vercel.app/) · [Español](README.es.md) · [MIT license](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-312%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-318%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
@@ -114,6 +114,7 @@ npm run preview     # serves the build
 npm test            # test suite
 npm run typecheck   # type checking only
 npm run lint        # oxlint
+npm run nmea:mock   # local NMEA / Signal K mock feed
 ```
 
 ## The Gemini key
@@ -127,13 +128,25 @@ The key is stored in the browser only and sent straight to Google. It can be del
 
 Without a key, "Analyze trim" shows a sample plan with typical conditions, clearly labelled, so the output can be judged before signing up for anything.
 
+## Test the NMEA connection locally
+
+The app reads live wind from a WebSocket that speaks NMEA 0183 or Signal K. To try it without instruments:
+
+1. Start the mock feed: `npm run nmea:mock`. It listens on `ws://127.0.0.1:3000/signalk/v1/stream` and sends a wind update every second.
+2. Start the app with `npm run dev` and open the local URL (http://localhost:5173).
+3. In "NMEA / Signal K connection", paste `ws://127.0.0.1:3000/signalk/v1/stream` and press "Connect".
+
+Each update carries an `$IIMWV` sentence and a Signal K delta with the same wind, so the feed, the instruments and the wind history chart all move. The script has no dependencies. Options: `--port`, `--host 0.0.0.0` (to reach it from another device), `--interval`, `--quiet`, `--help`.
+
+The deployed site runs on HTTPS, where browsers block `ws://`: use the local dev server or a `wss://` endpoint.
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-The suite covers the NMEA and Signal K parser (units, checksum, A/V status, radians), chat utilities, image handling, persistence and connection-state hooks, and UI components such as the wind rose, the boat profile, the condition pickers and the chat.
+The suite covers the NMEA and Signal K parser (units, checksum, A/V status, radians), the local NMEA mock server, chat utilities, image handling, persistence and connection-state hooks, and UI components such as the wind rose, the boat profile, the condition pickers and the chat.
 
 ## Deployment
 
@@ -154,6 +167,8 @@ src/
 ├── i18n/             es.json / en.json
 ├── data/             nautical glossary
 └── types/            shared types
+scripts/
+└── nmea-mock-server.mjs   local NMEA / Signal K WebSocket feed
 ```
 
 ## Known limitations

@@ -5,7 +5,7 @@ Asistente IA de trimado de velas: convierte el tipo de barco, la fuerza y el án
 [Demo en vivo](https://sail-trim.vercel.app/) · [English](README.md) · [Licencia MIT](LICENSE)
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Tests](https://img.shields.io/badge/tests-312%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-318%20passing-brightgreen)
 ![CI](https://github.com/CesarMed06/SailTrim/actions/workflows/ci.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6)
@@ -114,6 +114,7 @@ npm run preview     # sirve el build
 npm test            # ejecuta la suite de tests
 npm run typecheck   # solo comprobación de tipos
 npm run lint        # oxlint
+npm run nmea:mock   # servidor NMEA / Signal K de prueba en local
 ```
 
 ## Clave de Gemini
@@ -127,13 +128,25 @@ La clave se guarda solo en el navegador y se envía directamente a Google. Puede
 
 Sin clave, «Analizar trimado» muestra un plan de ejemplo con condiciones típicas, claramente etiquetado, para poder juzgar el resultado antes de darse de alta en nada.
 
+## Probar la conexión NMEA en local
+
+La app lee viento en vivo de un WebSocket que habla NMEA 0183 o Signal K. Para probarlo sin instrumentos:
+
+1. Arranca el servidor de prueba: `npm run nmea:mock`. Escucha en `ws://127.0.0.1:3000/signalk/v1/stream` y envía una actualización de viento cada segundo.
+2. Arranca la app con `npm run dev` y abre la dirección local (http://localhost:5173).
+3. En «Conexión NMEA / Signal K», pega `ws://127.0.0.1:3000/signalk/v1/stream` y pulsa «Conectar».
+
+Cada actualización lleva una frase `$IIMWV` y un delta de Signal K con el mismo viento, así que se mueven el feed, los instrumentos y la gráfica del historial de viento. El script no tiene dependencias. Opciones: `--port`, `--host 0.0.0.0` (para acceder desde otro dispositivo), `--interval`, `--quiet`, `--help`.
+
+La web desplegada usa HTTPS y el navegador bloquea `ws://`: usa el servidor de desarrollo en local o un extremo `wss://`.
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-La suite cubre el parser NMEA y Signal K (unidades, checksum, estado A/V, radianes), utilidades de chat, manejo de imágenes, hooks de persistencia y estado de conexión, y componentes de UI como la rosa de los vientos, el perfil del barco, los selectores de condiciones y el chat.
+La suite cubre el parser NMEA y Signal K (unidades, checksum, estado A/V, radianes), el servidor NMEA de prueba en local, utilidades de chat, manejo de imágenes, hooks de persistencia y estado de conexión, y componentes de UI como la rosa de los vientos, el perfil del barco, los selectores de condiciones y el chat.
 
 ## Despliegue
 
@@ -154,6 +167,8 @@ src/
 ├── i18n/             es.json / en.json
 ├── data/             glosario náutico
 └── types/            tipos compartidos
+scripts/
+└── nmea-mock-server.mjs   servidor WebSocket NMEA / Signal K de prueba en local
 ```
 
 ## Limitaciones conocidas
