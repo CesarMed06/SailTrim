@@ -12,7 +12,7 @@ Asistente IA de trimado de velas: convierte el tipo de barco, la fuerza y el án
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3-38BDF8)
 
-![Portada de SailTrim](screenshots/1.png)
+![Portada de SailTrim](screenshots/es/1.png)
 
 ---
 
@@ -26,11 +26,13 @@ Está pensado para quien está aprendiendo o quiere contrastar su criterio a bor
 
 | Ángulo de viento | Plan de trimado | Chat con el patrón |
 |:---:|:---:|:---:|
-| ![](screenshots/2.png) | ![](screenshots/3.png) | ![](screenshots/4.png) |
+| ![Rosa de los vientos colocada a 45 grados](screenshots/es/2.png) | ![Plan de trimado de ejemplo con la tabla de ajustes clave](screenshots/es/3.png) | ![Chat con el patrón respondiendo cuándo tomar el primer rizo](screenshots/es/4.png) |
 
-| Simulador de viento | Perfil del barco |
-|:---:|:---:|
-| ![](screenshots/5.png) | ![](screenshots/6.png) |
+| Simulador de viento | Bitácora | Perfil del barco |
+|:---:|:---:|:---:|
+| ![Simulador de viento con lecturas en vivo y la gráfica del historial](screenshots/es/5.png) | ![Bitácora de trimado con planes guardados y notas](screenshots/es/7.png) | ![Formulario del perfil del barco relleno](screenshots/es/6.png) |
+
+![Conexión NMEA 0183 y Signal K con instrumentos en vivo y la gráfica del historial de viento](screenshots/es/8.png)
 
 ## Funcionalidades
 
@@ -41,6 +43,7 @@ Está pensado para quien está aprendiendo o quiere contrastar su criterio a bor
 - Chat con historial, tonos de respuesta, imágenes adjuntas y pantalla completa.
 - Lectura de datos reales mediante WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) y Signal K.
 - Simulador de viento para probar la app sin instrumentos.
+- Gráfica del historial de viento para el simulador y los datos en vivo: velocidad y dirección con media, máxima y duración.
 - Plan de ejemplo sin clave: «Analizar trimado» devuelve un ejemplo etiquetado en lugar de llamar a Gemini.
 - Bitácora de trimado: guarda cada plan con las condiciones y tus propias notas, todo en el navegador.
 - Compartir un plan de trimado por enlace: el plan y sus condiciones viajan en el hash de la URL, sin servidor. El último plan queda disponible sin conexión.
@@ -56,10 +59,12 @@ La aplicación es un frontend estático. No hay servidor propio ni base de datos
 ```
 Navegador
 ├── TrimContext            fuente de datos: manual / demo / en vivo
+├── LogbookProvider        planes de trimado guardados (localStorage)
 ├── useBoatProfile         perfil del barco (localStorage)
 ├── useChatHistory         conversaciones (localStorage)
 ├── useNmeaConnection      WebSocket → parser NMEA 0183 y Signal K
 ├── useWindSimulation      generador de viento sintético
+├── useWindHistory         muestras de viento por segundo para la gráfica
 └── lib/gemini + lib/chat  construcción de prompts y llamada a Gemini
         │
         └── generativelanguage.googleapis.com
@@ -69,9 +74,10 @@ Navegador
 
 1. El usuario elige condiciones manuales o conecta una fuente (simulador o instrumentos).
 2. `getEffectiveConditions` normaliza la situación a un modelo común.
-3. Se construye el prompt con las condiciones y el perfil del barco.
-4. Se llama a Gemini con una cascada de modelos: si un modelo no está disponible o se alcanza el límite de peticiones, se prueba el siguiente.
-5. La respuesta se procesa (markdown, el bloque JSON de ajustes, sugerencias, glosario) y se muestra.
+3. Sin clave de Gemini, «Analizar trimado» muestra un plan de ejemplo local y termina aquí.
+4. Con clave, se construye el prompt con las condiciones y el perfil del barco.
+5. Se llama a Gemini con una cascada de modelos: si un modelo no está disponible o se alcanza el límite de peticiones, se prueba el siguiente.
+6. La respuesta se procesa (markdown, el bloque JSON de ajustes, sugerencias, glosario) y se muestra.
 
 ### Decisiones técnicas
 
@@ -146,7 +152,7 @@ La web desplegada usa HTTPS y el navegador bloquea `ws://`: usa el servidor de d
 npm test
 ```
 
-La suite cubre el parser NMEA y Signal K (unidades, checksum, estado A/V, radianes), el servidor NMEA de prueba en local, utilidades de chat, manejo de imágenes, hooks de persistencia y estado de conexión, y componentes de UI como la rosa de los vientos, el perfil del barco, los selectores de condiciones y el chat.
+Los 318 tests cubren el parser NMEA y Signal K (unidades, checksum, estado A/V, radianes), el servidor NMEA de prueba en local, utilidades de chat, manejo de imágenes, hooks de persistencia y estado de conexión, y componentes de UI como la rosa de los vientos, la gráfica de viento, el perfil del barco, los selectores de condiciones y el chat.
 
 ## Despliegue
 
@@ -165,7 +171,7 @@ src/
 ├── hooks/            perfiles, historial de chat, conexión y simulación
 ├── lib/              parsers, prompts, imágenes y utilidades
 ├── i18n/             es.json / en.json
-├── data/             glosario náutico
+├── data/             glosario náutico y plan de ejemplo
 └── types/            tipos compartidos
 scripts/
 └── nmea-mock-server.mjs   servidor WebSocket NMEA / Signal K de prueba en local

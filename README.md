@@ -26,11 +26,13 @@ It is built for people learning to trim, or for experienced sailors who want a s
 
 | Wind angle | Trim plan | Chat with the skipper |
 |:---:|:---:|:---:|
-| ![](screenshots/2.png) | ![](screenshots/3.png) | ![](screenshots/4.png) |
+| ![Wind rose set to 45 degrees](screenshots/2.png) | ![Sample trim plan with the key settings table](screenshots/3.png) | ![Skipper chat answering when to take the first reef](screenshots/4.png) |
 
-| Wind simulator | Boat profile |
-|:---:|:---:|
-| ![](screenshots/5.png) | ![](screenshots/6.png) |
+| Wind simulator | Logbook | Boat profile |
+|:---:|:---:|:---:|
+| ![Wind simulator with live readings and the wind history chart](screenshots/5.png) | ![Trim logbook with saved plans and notes](screenshots/7.png) | ![Boat profile form filled in](screenshots/6.png) |
+
+![NMEA 0183 and Signal K connection with live instruments and the wind history chart](screenshots/8.png)
 
 ## Features
 
@@ -41,6 +43,7 @@ It is built for people learning to trim, or for experienced sailors who want a s
 - Skipper chat with history, response tones, image attachments and a fullscreen view.
 - Live instrument data over WebSocket: NMEA 0183 (`$WIMWV`, `$IIMWV`, `$WIVWT`) and Signal K.
 - Wind simulator, so the app can be tried without instruments on board.
+- Wind history chart for the simulator and live data: speed and direction with average, maximum and duration.
 - Sample plan without a key: "Analyze trim" returns a labelled example instead of calling Gemini.
 - Trim logbook: save each plan with the conditions and your own notes, all in the browser.
 - Share a trim plan by link: the plan and its conditions travel in the URL hash, so no server is involved. The last plan stays available offline.
@@ -56,10 +59,12 @@ The app is a static frontend. There is no server of its own and no database.
 ```
 Browser
 ├── TrimContext            data source: manual / demo / live
+├── LogbookProvider        saved trim plans (localStorage)
 ├── useBoatProfile         boat profile (localStorage)
 ├── useChatHistory         conversations (localStorage)
 ├── useNmeaConnection      WebSocket → NMEA 0183 and Signal K parser
 ├── useWindSimulation      synthetic wind generator
+├── useWindHistory         one-second wind samples for the chart
 └── lib/gemini + lib/chat  prompt building and the Gemini call
         │
         └── generativelanguage.googleapis.com
@@ -69,9 +74,10 @@ Browser
 
 1. The user either picks manual conditions or connects a source (simulator or instruments).
 2. `getEffectiveConditions` normalises the situation into one shared model.
-3. The prompt is built from those conditions plus the boat profile.
-4. Gemini is called through a model cascade: if a model is unavailable or rate-limited, the next one is tried.
-5. The reply is parsed (markdown, the JSON key-settings block, suggestions, glossary) and rendered.
+3. Without a Gemini key, "Analyze trim" shows a local sample plan and stops here.
+4. With a key, the prompt is built from those conditions plus the boat profile.
+5. Gemini is called through a model cascade: if a model is unavailable or rate-limited, the next one is tried.
+6. The reply is parsed (markdown, the JSON key-settings block, suggestions, glossary) and rendered.
 
 ### Technical decisions
 
@@ -146,7 +152,7 @@ The deployed site runs on HTTPS, where browsers block `ws://`: use the local dev
 npm test
 ```
 
-The suite covers the NMEA and Signal K parser (units, checksum, A/V status, radians), the local NMEA mock server, chat utilities, image handling, persistence and connection-state hooks, and UI components such as the wind rose, the boat profile, the condition pickers and the chat.
+The 318 tests cover the NMEA and Signal K parser (units, checksum, A/V status, radians), the local NMEA mock server, chat utilities, image handling, persistence and connection-state hooks, and UI components such as the wind rose, the wind chart, the boat profile, the condition pickers and the chat.
 
 ## Deployment
 
@@ -165,7 +171,7 @@ src/
 ├── hooks/            boat profile, chat history, connection and simulation
 ├── lib/              parsers, prompts, images and utilities
 ├── i18n/             es.json / en.json
-├── data/             nautical glossary
+├── data/             nautical glossary and sample plan
 └── types/            shared types
 scripts/
 └── nmea-mock-server.mjs   local NMEA / Signal K WebSocket feed
